@@ -17,3 +17,23 @@ test('one big event day is still left out and does not make the next normal day 
  assert.equal(await check.flag(shift('2026-03-02',7*6+6)),null,'the normal Sunday after the event is not flagged');
  assert.equal((await check.status(event,shift('2026-03-02',7*8))).reason,'high');
 });
+
+test('one promotion spike plus one quiet day is not a swing: the spike stays out of later projections',async()=>{
+ // Mondays: four normal October weeks, a $2,784 promotion Monday, then 9/16/23 Nov at $1,470/$962/$1,071.
+ const mondays=[1100,1050,1200,1150,2784,1470,962,1071],records=mondays.map((amount,i)=>({weekStart:shift('2026-10-05',7*i),days:[amount,1000,1000,1000,1500,2000,2500]}));
+ const check=ex.classifier({records,readRevenue:async()=>[]});
+ assert.equal((await check.status('2026-11-02','2026-11-30')).used,false,'the promotion Monday is left out of the 30 Nov projection');
+ const days=await ex.weekDays('/nonexistent',{companyId:'c'},{weekStart:'2026-11-02',today:'2026-11-30',readRevenue:async weeks=>records.filter(r=>weeks.includes(r.weekStart))});
+ assert.equal(days.days[0].status,'left-out','the Daily sales chip agrees with the current projection');
+});
+
+test('a spike followed by one slightly busy week is not a new normal once sales are back to usual',async()=>{
+ const mondays=[1100,1050,1200,1150,2784,1470,962,1071],records=mondays.map((amount,i)=>({weekStart:shift('2026-10-05',7*i),days:[amount,1000,1000,1000,1500,2000,2500]}));
+ const check=ex.classifier({records,above:{type:'amount',cents:250},below:{type:'amount',cents:400},readRevenue:async()=>[]});
+ assert.equal((await check.flag('2026-11-09'))?.kind,'high','9 Nov is also above usual by more than $250');
+ assert.equal((await check.status('2026-11-02','2026-11-30')).used,false,'23 Nov is back below usual, so the spike is still left out');
+ /* a real step up stays a new normal */
+ const step=[1000,1000,1000,1000,1500,1500,1500,1500].map((amount,i)=>({weekStart:shift('2026-10-05',7*i),days:[amount,1000,1000,1000,1500,2000,2500]}));
+ const up=ex.classifier({records:step,readRevenue:async()=>[]});
+ assert.equal((await up.status('2026-11-02','2026-11-30')).used,true);
+});

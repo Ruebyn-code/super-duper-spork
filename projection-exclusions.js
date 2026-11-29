@@ -1,7 +1,8 @@
 // Unusual sales days. A completed day whose saved revenue is more than 30% above or below the usual amount (the median
 // of its four previous non-holiday same weekdays, so one big event never makes the next normal day look unusual) is
 // left out of later projections (the same way public holidays are), unless two or more of the four most recent same
-// weekdays were unusual — moving the same way is a new normal, and frequent swings either way are normal for that day.
+// weekdays were unusual the same way (a new normal), or three or more swung both up and down (normal for that day).
+// One event plus one quiet day is not a swing, so a promotion spike stays left out.
 // This keeps projections from freezing on the same old weeks when a weekday keeps swinging up and down.
 // The limit is a company setting (default 30%). Saved sales, reports and totals are never changed; only which days feed a projection.
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
@@ -79,20 +80,23 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,above,below,reco
   flags.set(date,result);return result;
  }
  // Two or more of the four most recent normal same weekdays before `before` moving the same way is the new normal.
- async function newNormal(day,before){const key=day+'|'+before;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date))?.kind));const result={high:kinds.filter(kind=>kind==='high').length>=2,low:kinds.filter(kind=>kind==='low').length>=2,varies:kinds.filter(Boolean).length>=2};windows.set(key,result);return result;}
+ async function newNormal(day,before){const key=day+'|'+before;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date))?.kind));// A new normal must still be showing: the latest of those weekdays sits on the same side of the old usual amount.
+ const latest=dates.length?value(dates[0]):null,result={latest,high:kinds.filter(kind=>kind==='high').length>=2,low:kinds.filter(kind=>kind==='low').length>=2,varies:kinds.filter(Boolean).length>=3&&kinds.includes('high')&&kinds.includes('low')};windows.set(key,result);return result;}
  // Whether a completed day feeds projections made for the week starting `before`.
  async function status(date,before){
   if(holidays.has(date))return{date,used:false,reason:'holiday'};
   const unusual=await flag(date);if(!unusual)return{date,used:true,reason:null};
   const normal=await newNormal(weekday(date),before);
-  return normal[unusual.kind]?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
+  const still=normal.latest!==null&&(unusual.kind==='high'?normal.latest>unusual.usualCents:normal.latest<unusual.usualCents);
+  return normal[unusual.kind]&&still?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
  }
  return{load,flag,status,value};
 }
 
-// Daily sales markers for one shown week: completed days with saved sales and whether projections use them.
+// Daily sales markers for one shown week: completed days with saved sales and whether the current projection uses them
+// (judged against the four latest same weekdays before this week, so older weeks agree with today's Based on n days list).
 async function weekDays(dir,session,{weekStart,today,readRevenue,holidays=new Set()}){
- const settings=await readSettings(dir,session),check=classifier({holidays,above:settings.above,below:settings.below,readRevenue}),before=shift(weekStart,7),days=[];
+ const settings=await readSettings(dir,session),check=classifier({holidays,above:settings.above,below:settings.below,readRevenue}),before=[shift(weekStart,7),monday(today)].sort().pop(),days=[];
  await check.load(Array.from({length:6},(_,index)=>shift(weekStart,-7*index)));
  for(let index=0;index<7;index++){const date=shift(weekStart,index);if(date>=today||check.value(date)===null){days.push({date,status:null});continue;}const result=await check.status(date,before);days.push({...result,status:result.used?'used':'left-out'});}
  return{weekStart,unusualPercent:settings.unusualPercent,above:settings.above,below:settings.below,days};
