@@ -73,3 +73,10 @@ added, removed or inferred from saved revenue.
 ## Trading hours only
 
 Sales → Hourly sales lists only the clock hours the selected day's trading hours touch (an hour counts when any part of it is open; overnight closings run into the next day; equal times mean 24 hours), with a note such as “Showing trading hours only (10 AM–10 PM)”. Hours outside trading hours still appear, dimmed and labelled “outside trading hours”, only when they hold recorded or projected sales, so no saved money is hidden. Days without saved trading hours show all 24 hours; closed days say so. The chart's column count follows the hours shown (`--hourly-columns`), and phones label every second hour when 12 or fewer are shown. Display only (`public/hourly-sales.js` `tradingHourSet`); forecasts, totals and saved hourly sales are unchanged. See `hourly-trading-hours.test.js`.
+
+
+## Simple scan review
+
+After a read, each scanned day is a card with its report date and a **Saves to** date box (change it to put that report into another trading day), plus a folded **Check hours** section with the hour boxes and optional report total. No tick boxes are needed: the review defaults to the detected date basis (or Trading day when unclear), full-day reports (hours not on the report save as $0) and replacing hours already saved for those dates. A note above the days states these defaults, so pressing **Submit hourly sales** confirms them; **More options** (closed) still holds Report dates are, the full-day and replace switches and the report's location name. Saving still goes through the unchanged preview/confirm API with revisions, trading-hours hash and retry IDs.
+
+On phones (≤600 px) the upload popup is a full-width bottom sheet (`dialog.ai-draft-dialog.hourly-import-dialog`, no browser max-width inset) up to the screen height less 12 px, with the Saves to label left-aligned above its date box. Styling only.
