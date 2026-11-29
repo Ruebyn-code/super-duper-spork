@@ -83,7 +83,7 @@
 .sales-unusual-settings>.small{margin:0 0 8px;color:var(--theme-muted,#64748b)}
 .sales-unusual-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.85rem}
 .sales-unusual-field{display:inline-flex;align-items:center;gap:4px}
-.sales-unusual-field input{width:72px;min-height:36px;padding:6px 8px}
+.sales-unusual-field input{width:96px;min-height:36px;padding:6px 8px}
 .sales-unusual-save{min-height:36px;padding:6px 14px;border:0;border-radius:8px;background-color:var(--primary,#008cff);background-image:var(--brand-sheen,none);color:var(--theme-on-primary,#fff);font-weight:600;cursor:pointer}
 .sales-unusual-save[hidden]{display:none}
 #sales-unusual-status{margin:6px 0 0}
@@ -102,3 +102,11 @@
 .sales-day-sources-list li{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
 .sales-day-sources-list strong{color:var(--theme-text,#1f2937);font-weight:600;font-variant-numeric:tabular-nums}
 .sales-day-sources-note{margin:2px 0 0;font-size:10px}
+
+/* Unusual day limits: separate above/below rows, each a number with a % or $ choice. */
+.sales-unusual-form{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:6px 12px}
+.sales-unusual-row{display:contents}
+.sales-unusual-row label{margin:0}
+.sales-unusual-field select{min-height:36px;padding:4px 6px;border-radius:8px}
+.sales-unusual-form .sales-unusual-save{grid-column:1/-1;justify-self:start}
+@media screen and (max-width:720px){.sales-unusual-form{grid-template-columns:1fr}.sales-unusual-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px}}

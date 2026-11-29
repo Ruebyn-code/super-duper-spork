@@ -61,7 +61,7 @@ async function normalForecast(dir,session,projection,{anchor,records,readRevenue
  const calendars=await publicHolidays.locationCalendars(dir,session,years),holidays=new Set(calendars.flatMap(c=>(c.dates||[]).map(d=>d.date)));
  // Public holidays and unusual days (more than the company's limit, default 30%, above or below usual) are replaced
  // by the next older normal same weekday; saved sales themselves are never changed.
- const settings=await exclusions.readSettings(dir,session),check=exclusions.classifier({holidays,percent:settings.unusualPercent,records,readRevenue});
+ const settings=await exclusions.readSettings(dir,session),check=exclusions.classifier({holidays,above:settings.above,below:settings.below,records,readRevenue});
  await check.load(Array.from({length:12},(_,index)=>shift(anchor,-7*(index+1))));
  const skipped=new Map(),leftOut=async date=>{if(!skipped.has(date)){const result=await check.status(date,anchor);skipped.set(date,result.used?null:result.reason);}return skipped.get(date);};
  const base=Array.from({length:7},(_,day)=>[1,2,3,4].map(n=>shift(anchor,day-7*n)));

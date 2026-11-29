@@ -14,32 +14,59 @@ const safe=value=>typeof value==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(value);
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const queues=new Map();
 
-// Company setting: how far from usual (in %) a day must be before projections leave it out. Default 30.
-const DEFAULT_PERCENT=30,MIN_PERCENT=10,MAX_PERCENT=100;
+// Company setting: how far above and how far below usual a day must be before projections leave it out. Each side is
+// either a percentage (above 10–500%, below 10–100%) or a dollar amount ($1–$100,000). Default 30% both ways. Legacy
+// files holding only `unusualPercent` read as that percentage both ways.
+const DEFAULT_PERCENT=30,MIN_PERCENT=10,MAX_PERCENT=100,MAX_ABOVE_PERCENT=500,MIN_CENTS=100,MAX_CENTS=10000000;
 function file(dir,session){if(!safe(session?.companyId))fail('Select a company first.',403);return path.join(dir,'projection-settings',session.companyId+'.json');}
-async function readSettings(dir,session){
- if(!safe(session?.companyId))return{revision:0,unusualPercent:DEFAULT_PERCENT};
- try{const value=JSON.parse(await fs.readFile(file(dir,session),'utf8'));return{revision:Number.isSafeInteger(value.revision)?value.revision:0,unusualPercent:Number.isInteger(value.unusualPercent)&&value.unusualPercent>=MIN_PERCENT&&value.unusualPercent<=MAX_PERCENT?value.unusualPercent:DEFAULT_PERCENT,...(value.updatedAt?{updatedAt:value.updatedAt,updatedBy:value.updatedBy?.name||''}:{})};}
- catch(error){if(error.code==='ENOENT')return{revision:0,unusualPercent:DEFAULT_PERCENT};throw error;}
+const percentLimit=value=>({type:'percent',percent:value});
+function cleanLimit(value,side,fallback){
+ if(value?.type==='amount'&&Number.isSafeInteger(value.cents)&&value.cents>=MIN_CENTS&&value.cents<=MAX_CENTS)return{type:'amount',cents:value.cents};
+ if(value?.type==='percent'&&Number.isInteger(value.percent)&&value.percent>=MIN_PERCENT&&value.percent<=(side==='above'?MAX_ABOVE_PERCENT:MAX_PERCENT))return percentLimit(value.percent);
+ return fallback;
 }
-// Revision-checked save of the company limit; saving the same value again is harmless.
+function shape(value){
+ const legacy=Number.isInteger(value?.unusualPercent)&&value.unusualPercent>=MIN_PERCENT&&value.unusualPercent<=MAX_PERCENT?value.unusualPercent:DEFAULT_PERCENT;
+ const above=cleanLimit(value?.above,'above',percentLimit(legacy)),below=cleanLimit(value?.below,'below',percentLimit(legacy));
+ // unusualPercent stays for older readers: the shared percentage when both sides are the same percentage.
+ return{above,below,unusualPercent:above.type==='percent'&&below.type==='percent'&&above.percent===below.percent?above.percent:legacy};
+}
+async function readSettings(dir,session){
+ if(!safe(session?.companyId))return{revision:0,...shape(null)};
+ try{const value=JSON.parse(await fs.readFile(file(dir,session),'utf8'));return{revision:Number.isSafeInteger(value.revision)?value.revision:0,...shape(value),...(value.updatedAt?{updatedAt:value.updatedAt,updatedBy:value.updatedBy?.name||''}:{})};}
+ catch(error){if(error.code==='ENOENT')return{revision:0,...shape(null)};throw error;}
+}
+function inputLimit(value,side){
+ const label=side==='above'?'above':'below';
+ if(value?.type==='amount'){if(!Number.isSafeInteger(value.cents)||value.cents<MIN_CENTS||value.cents>MAX_CENTS)fail('Enter a dollar amount '+label+' usual from $1 to $100,000.');return{type:'amount',cents:value.cents};}
+ if(value?.type==='percent'){const max=side==='above'?MAX_ABOVE_PERCENT:MAX_PERCENT;if(!Number.isInteger(value.percent)||value.percent<MIN_PERCENT||value.percent>max)fail('Enter a whole percentage '+label+' usual from '+MIN_PERCENT+' to '+max+'.');return percentLimit(value.percent);}
+ fail('Choose a percentage or a dollar amount for days '+label+' usual.');
+}
+// Revision-checked save of the company limits; saving the same values again is harmless. Older clients may still send
+// one `unusualPercent`, which sets both sides to that percentage.
 async function saveSettings(dir,session,input,{now=Date.now}={}){
  const target=file(dir,session);
- if(!input||!Number.isInteger(input.unusualPercent)||input.unusualPercent<MIN_PERCENT||input.unusualPercent>MAX_PERCENT)fail('Enter a whole percentage from '+MIN_PERCENT+' to '+MAX_PERCENT+'.');if(!Number.isSafeInteger(input.revision))fail('Reload the projection settings before saving.');
+ if(!input||typeof input!=='object')fail('Enter the unusual day limits.');
+ let above,below;
+ if(input.above!==undefined||input.below!==undefined){above=inputLimit(input.above,'above');below=inputLimit(input.below,'below');}
+ else{if(!Number.isInteger(input.unusualPercent)||input.unusualPercent<MIN_PERCENT||input.unusualPercent>MAX_PERCENT)fail('Enter a whole percentage from '+MIN_PERCENT+' to '+MAX_PERCENT+'.');above=below=percentLimit(input.unusualPercent);}
+ if(!Number.isSafeInteger(input.revision))fail('Reload the projection settings before saving.');
  const previous=queues.get(target)||Promise.resolve(),task=previous.then(async()=>{
-  const state=await readSettings(dir,session);if(state.unusualPercent===input.unusualPercent&&state.revision===input.revision)return state;
+  const state=await readSettings(dir,session),same=JSON.stringify([state.above,state.below])===JSON.stringify([above,below]);if(same&&state.revision===input.revision)return state;
   if(state.revision!==input.revision)fail('These projection settings changed since you opened them. Reload and try again.',409);
-  const next={revision:state.revision+1,unusualPercent:input.unusualPercent,updatedAt:new Date(now()).toISOString(),updatedBy:{id:session.id||null,name:session.username||session.name||''}};
+  const limits=shape({above,below}),next={revision:state.revision+1,above:limits.above,below:limits.below,unusualPercent:limits.unusualPercent,updatedAt:new Date(now()).toISOString(),updatedBy:{id:session.id||null,name:session.username||session.name||''}};
   await fs.mkdir(path.dirname(target),{recursive:true});const temp=target+'.'+crypto.randomUUID()+'.tmp';
   try{await fs.writeFile(temp,JSON.stringify(next),{mode:0o600});await fs.rename(temp,target);}finally{await fs.rm(temp,{force:true});}
-  return{revision:next.revision,unusualPercent:next.unusualPercent,updatedAt:next.updatedAt,updatedBy:next.updatedBy.name};
+  return{revision:next.revision,above:next.above,below:next.below,unusualPercent:next.unusualPercent,updatedAt:next.updatedAt,updatedBy:next.updatedBy.name};
  });
  queues.set(target,task.catch(()=>{}));return task;
 }
 
 // Shared classifier over weekly-first revenue. `records` are already-read weeks; more are read on demand.
-function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,records=[],readRevenue}){
- const limit=percent/100;
+function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,above,below,records=[],readRevenue}){
+ const upper=above||percentLimit(percent),lower=below||percentLimit(percent);
+ // Over the limit on that side: a percentage of usual, or a dollar amount away from usual.
+ const beyond=(limit,difference,base)=>limit.type==='amount'?difference>limit.cents:base>0&&difference/base>limit.percent/100;
  const known=new Map(records.map(record=>[record.weekStart,record])),flags=new Map(),windows=new Map();
  async function load(dates){const need=[...new Set(dates.map(monday))].filter(start=>!known.has(start));if(!need.length)return;const found=await readRevenue(need);for(const record of found||[])known.set(record.weekStart,record);for(const start of need)if(!known.has(start))known.set(start,null);}
  const value=date=>{const amount=known.get(monday(date))?.days?.[weekday(date)];return valid(amount)?amount:null;};
@@ -48,7 +75,7 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,records=[],readR
  async function usual(date){const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const day=shift(date,-7*n);if(!holidays.has(day))dates.push(day);}if(dates.length<4)return null;await load(dates);const values=dates.map(value);if(!values.every(valid))return null;const sorted=[...values].sort((a,b)=>a-b);return(sorted[1]+sorted[2])/2;}
  async function flag(date){
   if(flags.has(date))return flags.get(date);await load([date]);const actual=value(date);let result=null;
-  if(actual!==null&&!holidays.has(date)){const base=await usual(date);if(base!==null&&base>0){const change=(actual-base)/base;if(change>limit||change<-limit)result={kind:change>0?'high':'low',usualCents:Math.round(base),actualCents:actual,changePercent:Math.round(change*100)};}}
+  if(actual!==null&&!holidays.has(date)){const base=await usual(date);if(base!==null){const high=actual>base&&beyond(upper,actual-base,base),low=actual<base&&beyond(lower,base-actual,base);if(high||low)result={kind:high?'high':'low',usualCents:Math.round(base),actualCents:actual,changeCents:Math.round(actual-base),changePercent:base>0?Math.round((actual-base)/base*100):null};}}
   flags.set(date,result);return result;
  }
  // Two or more of the four most recent normal same weekdays before `before` moving the same way is the new normal.
@@ -65,10 +92,10 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,records=[],readR
 
 // Daily sales markers for one shown week: completed days with saved sales and whether projections use them.
 async function weekDays(dir,session,{weekStart,today,readRevenue,holidays=new Set()}){
- const settings=await readSettings(dir,session),check=classifier({holidays,percent:settings.unusualPercent,readRevenue}),before=shift(weekStart,7),days=[];
+ const settings=await readSettings(dir,session),check=classifier({holidays,above:settings.above,below:settings.below,readRevenue}),before=shift(weekStart,7),days=[];
  await check.load(Array.from({length:6},(_,index)=>shift(weekStart,-7*index)));
  for(let index=0;index<7;index++){const date=shift(weekStart,index);if(date>=today||check.value(date)===null){days.push({date,status:null});continue;}const result=await check.status(date,before);days.push({...result,status:result.used?'used':'left-out'});}
- return{weekStart,unusualPercent:settings.unusualPercent,days};
+ return{weekStart,unusualPercent:settings.unusualPercent,above:settings.above,below:settings.below,days};
 }
 
-module.exports={DEFAULT_PERCENT,MIN_PERCENT,MAX_PERCENT,readSettings,saveSettings,classifier,weekDays};
+module.exports={DEFAULT_PERCENT,MIN_PERCENT,MAX_PERCENT,MAX_ABOVE_PERCENT,MIN_CENTS,MAX_CENTS,readSettings,saveSettings,classifier,weekDays};
