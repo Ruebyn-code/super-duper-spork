@@ -10,6 +10,7 @@ signals never leave a device, so a change saved on a phone used to appear on a c
   stock-prices, usage, order-delivery, supplier-deliveries, transfers, messages, required-posts, clock, roster,
   learning, checklists, location-setup), the session's company/location and a hashed origin for that sign-in. No record
   contents are kept. The last 500 entries are retained; a restart starts a new sequence.
+- Company-wide settings that change projections everywhere (`/api/sales/projection-settings`) are recorded with no location; `live-sync.js` then refreshes the receiving device's own location.
 - `GET /api/live-changes?since=<seq>` (signed in, `no-store`) returns `{seq, changes:[{seq, topics, locationId}]}` for the
   session's company only, excluding saves from the same sign-in (that device already refreshed). A missing, stale or
   future cursor returns `reset:true` with no changes. Reads never write.

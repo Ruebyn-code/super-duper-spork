@@ -26,7 +26,9 @@ function create({now=Date.now,limit=500}={}){
  function record(method,url,status,session){
   if(['GET','HEAD','OPTIONS'].includes(method)||!(status>=200&&status<300)||!session?.companyId)return null;
   const names=topics(url);if(!names.length)return null;
-  seq+=1;items.push({seq,at:now(),topics:names,companyId:session.companyId,locationId:session.locationId||null,origin:originOf(session)});
+  // Company-wide settings (unusual sales day limits) change projections at every location of the company.
+  const companyWide=/^\/api\/sales\/projection-settings(\?|$)/.test(String(url||''));
+  seq+=1;items.push({seq,at:now(),topics:names,companyId:session.companyId,locationId:companyWide?null:session.locationId||null,origin:originOf(session)});
   while(items.length>limit)items.shift();return seq;
  }
  /* Changes after `since` for the session's company, excluding saves made by this same sign-in (that device already

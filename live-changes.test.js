@@ -39,3 +39,10 @@ test('topics map saves to the refresh signals pages already listen for',()=>{
  assert.equal(store.since(0,{companyId:'c',token:'computer'}).reset,true,'cursors older than the kept history reset');
  assert.equal(store.since(1,{companyId:'c',token:'computer'}).changes.length,2);
 });
+
+test('a company-wide unusual-day setting change reaches other devices at every location of the company',()=>{
+ const store=live.create(),phone={companyId:'c',locationId:'store-a',token:'phone'},computer={companyId:'c',locationId:'store-b',token:'computer'};
+ store.record('PUT','/api/sales/projection-settings',200,phone);store.record('PUT','/api/sales',200,phone);
+ const seen=store.since(0,computer).changes;
+ assert.deepEqual(seen.map(change=>[change.topics.join(),change.locationId]),[['sales',null],['sales','store-a']],'the setting has no location so every store refreshes; ordinary saves keep theirs');
+});

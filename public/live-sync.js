@@ -7,6 +7,8 @@
  const INTERVAL=10000;let cursor=null,timer=null,busy=false,stopped=false;
  const companyId=()=>window.appCompanyId||'';
  function keys(topic,locationId){
+  /* No location means a company-wide change: refresh this device's own location. */
+  locationId=locationId||window.appLocationId||'';
   const scope='location-'+(locationId||''),company=companyId(),place=company+'-'+(locationId||'');
   switch(topic){
    case 'sales':return['souvlaki-sales-updated-'+scope];
