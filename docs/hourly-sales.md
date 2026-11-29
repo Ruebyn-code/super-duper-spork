@@ -68,3 +68,8 @@ added, removed or inferred from saved revenue.
 - **Time formats:** besides 11:00, 11 AM and ranges such as 11:01–12, the server also reads 11.00am, 1100–1200 and 11h.
 - **No printed date:** the read request includes `fallbackDate` (the date being viewed on Hourly sales, or today in Melbourne from Home). OpStack intelligence uses it only when the report prints no date, and adds a warning; the date can be checked before Submit.
 - **Partly unreadable reports:** a day without a readable date, an unreadable row or amount, or a day with no readable amounts is skipped with a warning; the rest of the read is kept. Only a read with nothing usable fails, with advice to use a clearer photo or a closer crop.
+
+
+## Trading hours only
+
+Sales → Hourly sales lists only the clock hours the selected day's trading hours touch (an hour counts when any part of it is open; overnight closings run into the next day; equal times mean 24 hours), with a note such as “Showing trading hours only (10 AM–10 PM)”. Hours outside trading hours still appear, dimmed and labelled “outside trading hours”, only when they hold recorded or projected sales, so no saved money is hidden. Days without saved trading hours show all 24 hours; closed days say so. The chart's column count follows the hours shown (`--hourly-columns`), and phones label every second hour when 12 or fewer are shown. Display only (`public/hourly-sales.js` `tradingHourSet`); forecasts, totals and saved hourly sales are unchanged. See `hourly-trading-hours.test.js`.
