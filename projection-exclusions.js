@@ -1,6 +1,8 @@
-// Unusual sales days. A completed day whose saved revenue is more than 30% above or below the average of its four
-// previous normal same weekdays is left out of later projections (the same way public holidays are), unless two or
-// more of the four most recent same weekdays moved the same way — then it is treated as the new normal.
+// Unusual sales days. A completed day whose saved revenue is more than 30% above or below the usual amount (the median
+// of its four previous non-holiday same weekdays, so one big event never makes the next normal day look unusual) is
+// left out of later projections (the same way public holidays are), unless two or more of the four most recent same
+// weekdays were unusual — moving the same way is a new normal, and frequent swings either way are normal for that day.
+// This keeps projections from freezing on the same old weeks when a weekday keeps swinging up and down.
 // The limit is a company setting (default 30%). Saved sales, reports and totals are never changed; only which days feed a projection.
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const {shift}=require('./stock-usage');
@@ -41,21 +43,22 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,records=[],readR
  const known=new Map(records.map(record=>[record.weekStart,record])),flags=new Map(),windows=new Map();
  async function load(dates){const need=[...new Set(dates.map(monday))].filter(start=>!known.has(start));if(!need.length)return;const found=await readRevenue(need);for(const record of found||[])known.set(record.weekStart,record);for(const start of need)if(!known.has(start))known.set(start,null);}
  const value=date=>{const amount=known.get(monday(date))?.days?.[weekday(date)];return valid(amount)?amount:null;};
- // The usual amount: the average of the four previous same weekdays that were not public holidays (within 8 weeks).
- async function usual(date){const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const day=shift(date,-7*n);if(!holidays.has(day))dates.push(day);}if(dates.length<4)return null;await load(dates);const values=dates.map(value);return values.every(valid)?values.reduce((a,b)=>a+b,0)/4:null;}
+ // The usual amount: the median (average of the middle two) of the four previous same weekdays that were not public
+ // holidays (within 8 weeks). A median ignores one earlier spike or dip.
+ async function usual(date){const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const day=shift(date,-7*n);if(!holidays.has(day))dates.push(day);}if(dates.length<4)return null;await load(dates);const values=dates.map(value);if(!values.every(valid))return null;const sorted=[...values].sort((a,b)=>a-b);return(sorted[1]+sorted[2])/2;}
  async function flag(date){
   if(flags.has(date))return flags.get(date);await load([date]);const actual=value(date);let result=null;
   if(actual!==null&&!holidays.has(date)){const base=await usual(date);if(base!==null&&base>0){const change=(actual-base)/base;if(change>limit||change<-limit)result={kind:change>0?'high':'low',usualCents:Math.round(base),actualCents:actual,changePercent:Math.round(change*100)};}}
   flags.set(date,result);return result;
  }
  // Two or more of the four most recent normal same weekdays before `before` moving the same way is the new normal.
- async function newNormal(day,before){const key=day+'|'+before;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date))?.kind));const result={high:kinds.filter(kind=>kind==='high').length>=2,low:kinds.filter(kind=>kind==='low').length>=2};windows.set(key,result);return result;}
+ async function newNormal(day,before){const key=day+'|'+before;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date))?.kind));const result={high:kinds.filter(kind=>kind==='high').length>=2,low:kinds.filter(kind=>kind==='low').length>=2,varies:kinds.filter(Boolean).length>=2};windows.set(key,result);return result;}
  // Whether a completed day feeds projections made for the week starting `before`.
  async function status(date,before){
   if(holidays.has(date))return{date,used:false,reason:'holiday'};
   const unusual=await flag(date);if(!unusual)return{date,used:true,reason:null};
   const normal=await newNormal(weekday(date),before);
-  return normal[unusual.kind]?{date,used:true,reason:'new-normal',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
+  return normal[unusual.kind]?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
  }
  return{load,flag,status,value};
 }
