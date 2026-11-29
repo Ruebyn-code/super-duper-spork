@@ -5,7 +5,7 @@ const promo=(locationIds,extra={})=>({requestId:crypto.randomUUID(),name:'Spring
 test('repeating promotions only cover their weekdays and uplift raises projections and budgets exactly',()=>{
  const weekly={startDate:'2026-10-01',endDate:'2026-12-31',weekdays:[1]};
  assert(model.covers(weekly,'2026-10-20'),'Tuesday is covered');assert(!model.covers(weekly,'2026-10-21'),'Wednesday is not');
- assert.equal(model.weekdayText([1,4]),'Tue, Fri');assert.deepEqual(model.featureState({items:false}),{results:true,uplift:true,items:false,staff:true,reporting:true,repeat:true,redemptions:true});
+ assert.equal(model.weekdayText([1,4]),'Tue, Fri');assert.deepEqual(model.featureState({items:false}),{results:true,items:false,staff:true,reporting:true,repeat:true,redemptions:true});
  const projection={projectedSalesCents:30001,budgetPercent:30,budgetCents:9000,spentCents:1000,pricePending:false,remainingCents:8000,dailyProjections:[{date:'2026-10-20',amountCents:10001},{date:'2026-10-21',amountCents:null},{date:'2026-10-22',amountCents:20000}]};
  const lifted=applyUplift(projection,{'2026-10-20':{percent:20,names:['A']},'2026-10-21':{percent:10,names:['B']}});
  assert.equal(lifted.dailyProjections[0].amountCents,12001);assert.equal(lifted.dailyProjections[0].promotion.baseCents,10001);
@@ -17,40 +17,42 @@ test('repeating promotions only cover their weekdays and uplift raises projectio
 test('promotion settings switch features on and off without deleting saved details',async t=>{
  const f=await fixture();t.after(()=>f.close());
  const initial=await f.api(f.office,'/api/promotions/settings');assert.equal(initial.revision,0);assert(Object.values(initial.features).every(Boolean),'every feature starts on');assert(initial.canEdit);
- assert.equal((await f.request(f.staff,'/api/promotions/settings','PUT',{revision:0,features:{uplift:false}})).status,403,'staff cannot change settings');
+ assert.equal((await f.request(f.staff,'/api/promotions/settings','PUT',{revision:0,features:{repeat:false}})).status,403,'staff cannot change settings');
  assert.equal((await f.request(f.office,'/api/promotions/settings','PUT',{revision:0,features:{rocket:true}})).status,400);
  const saved=await f.api(f.office,'/api/promotions','POST',promo([f.location],{expectedUplift:25,weekdays:[0,4],redemptionCostCents:300}));
- assert.equal(saved.expectedUplift,25);assert.deepEqual(saved.weekdays,[0,4]);assert.equal(saved.redemptionCostCents,300);
- const off=await f.api(f.office,'/api/promotions/settings','PUT',{revision:0,features:{uplift:false,repeat:false,redemptions:false}});assert.equal(off.revision,1);assert.equal(off.features.uplift,false);assert.equal(off.features.results,true);
- assert.equal((await f.request(f.office,'/api/promotions/settings','PUT',{revision:0,features:{uplift:true}})).status,409,'stale settings are rejected');
+ assert.equal(saved.expectedUplift,undefined,'expected uplift is no longer saved');assert.deepEqual(saved.weekdays,[0,4]);assert.equal(saved.redemptionCostCents,300);
+ const off=await f.api(f.office,'/api/promotions/settings','PUT',{revision:0,features:{uplift:true,repeat:false,redemptions:false}});assert.equal(off.revision,1);assert(!Object.hasOwn(off.features,'uplift'),'the retired uplift switch is accepted from older pages and ignored');assert.equal(off.features.repeat,false);assert.equal(off.features.results,true);
+ assert.equal((await f.request(f.office,'/api/promotions/settings','PUT',{revision:0,features:{repeat:true}})).status,409,'stale settings are rejected');
  // With the features off, an editor that sends them is ignored and the saved values stay.
  const edited=await f.api(f.office,'/api/promotions/'+saved.id,'PUT',{...promo([f.location]),expectedUplift:90,weekdays:[],redemptionCostCents:null,revision:1});
- assert.equal(edited.expectedUplift,25);assert.deepEqual(edited.weekdays,[0,4]);assert.equal(edited.redemptionCostCents,300);
- const listed=await f.api(f.office,'/api/promotions');assert.equal(listed.features.uplift,false);assert(listed.canEditSettings);
+ assert.deepEqual(edited.weekdays,[0,4]);assert.equal(edited.redemptionCostCents,300);
+ const listed=await f.api(f.office,'/api/promotions');assert.equal(listed.features.repeat,false);assert(listed.canEditSettings);
  assert.equal((await f.request(f.office,'/api/promotions/'+saved.id+'/redemptions','PUT',{date:'2026-10-19',count:3,previous:null})).status,403,'redemptions are off');
- await f.api(f.office,'/api/promotions/settings','PUT',{revision:1,features:{uplift:true,repeat:true,redemptions:true}});
+ await f.api(f.office,'/api/promotions/settings','PUT',{revision:1,features:{repeat:true,redemptions:true}});
  // Older writers that omit the new fields keep them.
  const older=await f.api(f.office,'/api/promotions/'+saved.id,'PUT',{...promo([f.location]),revision:2});
- delete older.weekdays;assert.equal(older.expectedUplift,25);assert.equal(older.redemptionCostCents,300);
- const cleared=await f.api(f.office,'/api/promotions/'+saved.id,'PUT',{...promo([f.location]),expectedUplift:null,weekdays:[],revision:3});
- assert(!Object.hasOwn(cleared,'expectedUplift'));assert(!Object.hasOwn(cleared,'weekdays'));
- for(const bad of [{expectedUplift:0},{expectedUplift:301},{expectedUplift:1.5},{weekdays:[7]},{weekdays:[1,1]},{redemptionCostCents:0},{startDate:'2026-10-20',endDate:'2026-10-20',weekdays:[3]}])assert.equal((await f.request(f.office,'/api/promotions','POST',promo([f.location],bad))).status,400,JSON.stringify(bad));
+ delete older.weekdays;assert.equal(older.redemptionCostCents,300);
+ const cleared=await f.api(f.office,'/api/promotions/'+saved.id,'PUT',{...promo([f.location]),weekdays:[],revision:3});
+assert(!Object.hasOwn(cleared,'weekdays'));
+ for(const bad of [{weekdays:[7]},{weekdays:[1,1]},{redemptionCostCents:0},{startDate:'2026-10-20',endDate:'2026-10-20',weekdays:[3]}])assert.equal((await f.request(f.office,'/api/promotions','POST',promo([f.location],bad))).status,400,JSON.stringify(bad));
  assert.equal((await f.request(f.office,'/api/promotions','POST',promo([f.location],{startDate:'2026-01-01',endDate:'2026-10-30',weekdays:[1]}))).status,201,'repeating promotions may run up to a year');
  assert.equal((await f.request(f.office,'/api/promotions','POST',promo([f.location],{startDate:'2026-01-01',endDate:'2026-10-30'}))).status,400,'ordinary promotions keep the 92-day limit');
  assert.equal(f.calls(),0);
 });
 
-test('expected uplift raises projections on promotion days while results compare with the normal projection',async t=>{
+test('promotions never add extra sales to projections, even with a saved expected uplift',async t=>{
  const f=await fixture();t.after(()=>f.close());
  const before=(await f.api(f.office,'/api/sales?week=2026-10-19')).dailyProjection.days;
  const saved=await f.api(f.office,'/api/promotions','POST',promo([f.location],{startDate:'2026-10-22',endDate:'2026-10-23',expectedUplift:50}));
- const after=(await f.api(f.office,'/api/sales?week=2026-10-19')).dailyProjection.days;
- for(const index of [0,1,2,5,6])assert.equal(after[index],before[index],'other days are unchanged');
- for(const index of [3,4]){assert(Number.isSafeInteger(before[index]));assert.equal(after[index],Math.round(before[index]*1.5),'promotion days are lifted');}
+ assert.equal(saved.expectedUplift,undefined,'new expected uplift values are ignored');
+ assert.deepEqual((await f.api(f.office,'/api/sales?week=2026-10-19')).dailyProjection.days,before,'projections are unchanged on promotion days');
+ /* an older saved uplift is kept on the record but never used */
+ const file=path.join(f.dir,'promotions',f.office.session.companyId+'.json'),state=JSON.parse(await fs.readFile(file,'utf8'));
+ state.promotions.find(item=>item.id===saved.id).expectedUplift=40;await fs.writeFile(file,JSON.stringify(state));
+ assert.deepEqual((await f.api(f.office,'/api/sales?week=2026-10-19')).dailyProjection.days,before);
+ assert.deepEqual(await require('./promotions').upliftFor(f.dir,f.office.session,['2026-10-22']),{});
  const result=await f.api(f.office,'/api/promotions/'+saved.id+'/performance');
- assert.deepEqual(result.days.map(day=>day.projectedCents),[before[3],before[4]],'results use the normal, unlifted projection');
- await f.api(f.office,'/api/promotions/settings','PUT',{revision:0,features:{uplift:false}});
- assert.deepEqual((await f.api(f.office,'/api/sales?week=2026-10-19')).dailyProjection.days,before,'switching uplift off restores the normal projection');
+ assert.deepEqual(result.days.map(day=>day.projectedCents),[before[3],before[4]]);
  assert.equal(f.calls(),0);
 });
 

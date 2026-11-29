@@ -14,7 +14,6 @@
  // Optional promotion features, each switched on or off per company (all on by default).
  const features=[
   {id:'results',name:'How it went summary',description:'Best and worst days, results per store and delivery versus in-store sales on each promotion.'},
-  {id:'uplift',name:'Expected uplift',description:'Raise projections, ordering budgets, prep amounts and roster forecasts by a promotion’s expected lift on its days.'},
   {id:'items',name:'Promotion products',description:'Link stock items to a promotion so Ordering and Stock count flag them.'},
   {id:'staff',name:'Staff awareness',description:'Post a promotion to Comms, notify staff and show today’s promotions on checklists.'},
   {id:'reporting',name:'Leaderboard and reports',description:'Rank promotions by uplift, compare stores and include promotions in OpStack intelligence reports.'},
@@ -22,6 +21,8 @@
   {id:'redemptions',name:'Redemptions',description:'Record how many were redeemed each day and see the cost per redemption.'}
  ];
  const featureIds=features.map(item=>item.id);
+ // Retired switches older pages may still send; accepted and ignored. Expected uplift was removed on request: promotions never add sales to projections.
+ const retiredFeatureIds=['uplift'];
  // Saved switches with every omitted feature on.
  const featureState=saved=>Object.fromEntries(featureIds.map(id=>[id,saved?.[id]!==false]));
  const weekdayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -39,5 +40,5 @@
  // A repeating promotion only covers its chosen weekdays within its dates.
  const covers=(promotion,date)=>promotion.startDate<=date&&date<=promotion.endDate&&(!repeats(promotion)||promotion.weekdays.includes(weekday(date)));
  const overlaps=(promotion,from,to)=>promotion.startDate<=to&&promotion.endDate>=from;
- return{kinds,channels,maxDays,maxRepeatDays,maxItems,features,featureIds,featureState,weekdayNames,weekday,repeats,weekdayText,kind,offer,channelText,days,status,covers,overlaps,money};
+ return{kinds,channels,maxDays,maxRepeatDays,maxItems,features,featureIds,retiredFeatureIds,featureState,weekdayNames,weekday,repeats,weekdayText,kind,offer,channelText,days,status,covers,overlaps,money};
 });

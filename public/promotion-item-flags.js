@@ -8,7 +8,7 @@
  function load(){const location=window.appLocationId||'';if(request&&key===location)return request;key=location;request=fetch('/api/promotions/items',{cache:'no-store',headers:location?{'X-Location-Id':location}:{}}).then(response=>response.ok?response.json():{items:{}}).catch(()=>({items:{}}));setTimeout(()=>{if(key===location)request=null;},120000);return request;}
  function chip(list){
   const element=document.createElement('p');element.className='promotion-item-flag';element.dataset.userText='';
-  const first=list[0],uplift=list.find(entry=>Number.isInteger(entry.expectedUplift))?.expectedUplift;
+  const first=list[0],uplift=null; // expected uplift no longer shown or used
   const icon='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>';
   element.innerHTML=icon;const text=document.createElement('span');
   text.textContent=(first.onToday?label('On promotion'):label('Promotion')+' '+date(first.next))+': '+first.name+(list.length>1?' +'+(list.length-1):'')+(uplift?' · +'+uplift+'% '+label('expected'):'');

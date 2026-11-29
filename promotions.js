@@ -59,19 +59,10 @@ const companyOk=companyId=>/^[a-zA-Z0-9-]{1,100}$/.test(companyId||'');
 // Saved feature switches for one company (omitted features are on).
 async function readSettings(dir,companyId){if(!companyOk(companyId))return{revision:0,features:model.featureState()};const saved=await readJson(path.join(dir,'promotions',companyId+'-settings.json'),null);return{revision:Number.isSafeInteger(saved?.revision)?saved.revision:0,features:model.featureState(saved?.features),updatedAt:saved?.updatedAt||null};}
 const melbourneDate=instant=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(instant));return['year','month','day'].map(key=>parts.find(part=>part.type===key).value).join('-');};
-// Expected uplift on each date at the session's location: the largest lift of the promotions covering it.
-// Read-only; empty when the feature is off, the network's Sales feature is off or nothing applies.
-async function upliftFor(dir,session,dates){
- if(!session?.locationId||!companyOk(session.companyId)||!dates.length)return{};
- if((await require('./network-features').read(dir)).disabled.includes('sales'))return{};
- if(!(await readSettings(dir,session.companyId)).features.uplift)return{};
- const state=await readJson(path.join(dir,'promotions',session.companyId+'.json'),{promotions:[]}),result={};
- for(const promotion of Array.isArray(state.promotions)?state.promotions:[]){
-  if(promotion.deleted||promotion.companyId!==session.companyId||!promotion.locationIds?.includes(session.locationId)||!Number.isInteger(promotion.expectedUplift))continue;
-  for(const date of dates)if(model.covers(promotion,date)){const entry=result[date]||(result[date]={percent:0,names:[]});entry.percent=Math.max(entry.percent,promotion.expectedUplift);entry.names.push(promotion.name);}
- }
- return result;
-}
+// Expected uplift was removed on request: promotions never add extra sales to projections, ordering budgets, prep or
+// rosters. Kept as a no-op so older callers stay harmless; saved expectedUplift values are kept but never used.
+async function upliftFor(){return{};}
+
 // Raise each covered day's amount by its expected uplift, keeping missing days missing and totals/budgets in step.
 function applyUplift(projection,uplifts,{dailyKey='dailyProjections',amountKey='amountCents'}={}){
  const original=projection?.[dailyKey];if(!Array.isArray(original)||!original.some(day=>uplifts[day?.date]))return projection;
@@ -105,10 +96,11 @@ function createStore(dir,{locations,now=Date.now,actuals,projection,salesOn=asyn
  async function saveSettings(actor,input){
   requireEdit(actor);if(!can(actor,'locations.all'))fail('Access to every location is needed to change promotion settings.',403);
   if(!Number.isSafeInteger(input?.revision))fail('Reload promotion settings before saving.');
-  if(!input.features||typeof input.features!=='object'||Array.isArray(input.features)||Object.entries(input.features).some(([key,value])=>!model.featureIds.includes(key)||typeof value!=='boolean'))fail('Choose valid promotion features.');
+  if(!input.features||typeof input.features!=='object'||Array.isArray(input.features)||Object.entries(input.features).some(([key,value])=>!(model.featureIds.includes(key)||model.retiredFeatureIds.includes(key))||typeof value!=='boolean'))fail('Choose valid promotion features.');
+  const chosen=Object.fromEntries(Object.entries(input.features).filter(([key])=>model.featureIds.includes(key)));
   const target=path.join(dir,'promotions',actor.companyId+'-settings.json');
   return queued(target,async()=>{const saved=await readSettings(dir,actor.companyId);if(saved.revision!==input.revision)fail('Promotion settings changed since you opened them. Reload to see the latest.',409);
-   const next={revision:saved.revision+1,features:{...saved.features,...input.features},updatedAt:new Date(now()).toISOString(),updatedBy:author(actor)};
+   const next={revision:saved.revision+1,features:{...saved.features,...chosen},updatedAt:new Date(now()).toISOString(),updatedBy:author(actor)};
    if(JSON.stringify(next.features)===JSON.stringify(saved.features))return{revision:saved.revision,features:saved.features,canEdit:true};
    await writeFile(target,next);return{revision:next.revision,features:next.features,canEdit:true};});
  }
