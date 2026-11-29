@@ -162,7 +162,10 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
   const equipmentStore=equipment.createStore(dataDir,{context:async(actor,id)=>companyStore.context(await locationStore.sessionContext(actor,id)),now:salesNow});
   const salesStore=sales.createStore(),hourlySalesStore=hourlySales.createStore(dataDir,{now:salesNow});
   // Per-day projected sales for one week, using the same historical forecast as rosters (aggregates only).
-  const dailyProjection=async(actor,weekStart,{promotions=true}={})=>{const projection=await sales.rosterProjection(dataDir,actor,weekStart,{now:new Date(salesNow()),promotions});return{weekStart,days:projection.daily.map(day=>Number.isSafeInteger(day?.salesCents)?day.salesCents:null)};};
+  const dailyProjection=async(actor,weekStart,{promotions=true,withSources=false}={})=>{const projection=await sales.rosterProjection(dataDir,actor,weekStart,{now:new Date(salesNow()),promotions}),result={weekStart,days:projection.daily.map(day=>Number.isSafeInteger(day?.salesCents)?day.salesCents:null)};if(!withSources)return result;
+    /* Which saved days each projection uses (weekly-report-first revenue), plus any holiday/promotion adjustment. Read-only. */
+    const dates=[...new Set(projection.daily.flatMap(day=>day.sourceDates||[]))],mondayOf=date=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);},records=dates.length?await sales.projectionRecords(dataDir,actor,[...new Set(dates.map(mondayOf))]):[],amount=date=>{const value=records.find(record=>record.weekStart===mondayOf(date))?.days?.[(new Date(date+'T00:00:00Z').getUTCDay()+6)%7];return Number.isSafeInteger(value)&&value>=0?value:null;};
+    result.sources=projection.daily.map(day=>({dates:(day.sourceDates||[]).map(date=>({date,salesCents:amount(date)})),...(day.holiday?.status==='adjusted'?{holiday:{name:day.holiday.name,previousDate:day.holiday.previousDate,previousSalesCents:day.holiday.previousSalesCents,growthPercent:day.holiday.growthPercent}}:{}),...(day.promotion?{promotion:{percent:day.promotion.percent,names:day.promotion.names}}:{})}));return result;};
   const rosteringStore=rostering.createStore(dataDir,{decoratePeople:values=>photoStore.decorate(values),unlockClockPin:(actor,input)=>auth.unlockClock(actor,input),authorizeClock:(actor,input)=>auth.authorizeClock(actor,input),clockIdentity:actor=>auth.clockIdentity(actor),verifyClockPin:(actor,input,manager)=>auth.verifyClockPin(actor,input,manager),locations:async actor=>(await locationStore.accessible(actor)).filter(shop=>!actor.kiosk||shop.id===actor.locationId),awards:awardStore,people:()=>auth.directory(),forecast:async(actor,weekStart)=>{
     const [projection,hourly,location]=await Promise.all([sales.rosterProjection(dataDir,actor,weekStart,{now:new Date(rosteringNow())}),hourlySalesStore.read(actor),locationStore.status(actor.locationId,rosteringNow())]);
     return{...projection,hourly:{days:projection.daily.map(day=>hourlySales.forecast(hourly,day.date,projection)),tradingHours:location.tradingHours}};
@@ -656,7 +659,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         const history=await usageHistory(dataDir);
         const result=await salesStore.report(dataDir,session,requestUrl.searchParams.get('week'),{orders:history.orders,transfers:history.transfers,now:new Date(salesNow())});
         const shownWeek=requestUrl.searchParams.get('week')||sales.currentWeek(new Date(salesNow()));
-        return json(200,{...result,dailyProjection:await dailyProjection(session,shownWeek),projectionDays:await sales.projectionDays(dataDir,session,shownWeek,{now:new Date(salesNow())}).catch(()=>null)});
+        return json(200,{...result,dailyProjection:await dailyProjection(session,shownWeek,{withSources:true}),projectionDays:await sales.projectionDays(dataDir,session,shownWeek,{now:new Date(salesNow())}).catch(()=>null)});
       }
       // Company limit for unusual days (default 30%): read with sales viewing; saving needs sales editing and every location.
       if(req.url==='/api/sales/projection-settings'){

@@ -99,7 +99,9 @@ async function promotionUplift(dir,session,projection,options={}){
 async function rosterProjection(dir,session,weekStart,{now=new Date(),promotions=true}={}){
  const current=currentWeek(now),anchor=weekStart<current?weekStart:current,records=await projectionRecords(dir,session,[1,2,3,4].map(index=>shift(anchor,-7*index))),base=require('./public/rostering-model').project(records,weekStart,now.valueOf()),projection=await holidayProjections.normalForecast(dir,session,base,{anchor,records,readRevenue:starts=>projectionRecords(dir,session,starts),dailyKey:'daily',amountKey:'salesCents'});
  const changes=await holidayProjections.adjustments(dir,session,{weekStarts:[weekStart],anchor,asOf:weekStart<current?weekStart:dateLabel(dayNumber(now,calendar(defaultTimeZone))),readRevenue:starts=>projectionRecords(dir,session,starts)});
- return promotionUplift(dir,session,holidayProjections.apply(projection,changes,{dailyKey:'daily',amountKey:'salesCents'}),{promotions,dailyKey:'daily',amountKey:'salesCents'});
+ const result=await promotionUplift(dir,session,holidayProjections.apply(projection,changes,{dailyKey:'daily',amountKey:'salesCents'}),{promotions,dailyKey:'daily',amountKey:'salesCents'});
+ // The same weekday in the four weeks before the anchor, or the replacement days when holidays/unusual days were left out.
+ return{...result,daily:result.daily.map((day,index)=>({...day,sourceDates:Array.isArray(day.normalSourceDates)&&day.normalSourceDates.length?day.normalSourceDates:[1,2,3,4].map(n=>shift(anchor,index-7*n))}))};
 }
 function allTimeTotals(records,orders,session){
  let salesCents=0,recordedDays=0,placedOrdersCents=0,orderCount=0,pricePending=false;

@@ -33,3 +33,8 @@ permissions; reads never write. The comparison is `public/sales-vs-projection.js
 
 The Weekly report day total only appears once Till sales, Uber Eats and DoorDash
 are entered (existing rule), so its badge appears at the same point.
+
+
+## Where each projection comes from
+
+`GET /api/sales` adds `dailyProjection.sources` (seven entries, one per day): `dates` lists the saved days the projection averages, each with its weekly-report-first `salesCents` (`null` when not recorded). These are the same weekday in the four weeks before the projection's anchor week, or the replacement days `normalForecast` chose when public holidays or unusual days were left out (`sourceDates` from `sales.rosterProjection`). Holiday-adjusted days add `holiday` {name, previousDate, previousSalesCents, growthPercent}; promotion uplift adds `promotion` {percent, names}. Daily sales shows them in a collapsed **Based on n days** fold-out under each day (`public/sales.js` `renderSources`, styles at the end of `public/daily-sales.css`), noting when older days stood in. Display only: reads never write, and only `/api/sales` (sales viewers) includes sources. See `projection-sources.test.js`.
