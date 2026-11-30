@@ -26,3 +26,7 @@
  .date-nav-adopted,.date-nav-adopted :has(>.date-nav-steps){flex-wrap:wrap}.date-nav-adopted .date-nav-steps{flex-wrap:nowrap;flex:1 1 100%}.date-nav-adopted .date-nav-steps .date-nav-step{flex:1 1 0}
 }
 @media(forced-colors:active){.date-nav .date-nav-calendar{border-color:ButtonText;background:ButtonFace;color:ButtonText}}
+/* Adopted bars: the calendar button carries the outline, so its .date-control wrapper drops its own frame
+   (no double border); an opened date field keeps the wrapper frame. */
+.date-nav-adopted .date-control:not(.date-open){height:auto;overflow:hidden;margin:0;border:0;background:none;box-shadow:none}
+.date-nav-adopted .date-control:not(.date-open) .date-nav-calendar{border:1px solid var(--theme-line,#d3dfea);border-radius:8px;background:var(--theme-surface,#fff)}
