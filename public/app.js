@@ -92,7 +92,12 @@ function renderParPeriod(){
 }
 function deliveryDaysFor(supplierId){return window.supplierDeliveryDays?.describe(suppliers.find(supplier=>supplier.id===supplierId)?.deliveryDays)||'';}
 function renderSupplierDeliveryDays(){
- const filters=$('filters');if(!filters)return;let note=$('supplier-delivery-summary');if(!note){note=el('p','','supplier-delivery-summary small');note.id='supplier-delivery-summary';filters.after(note);}
+ const filters=$('filters');if(!filters)return;
+ // Supplier closures (e.g. Christmas shutdowns) coming up: one warning per supplier above the supplier filters (display only).
+ let closures=$('supplier-closures');if(!closures){closures=el('div','','supplier-closures');closures.id='supplier-closures';closures.setAttribute('role','note');filters.before(closures);}
+ const closed=suppliers.map(supplier=>({supplier,text:window.supplierDeliveryDays?.closureText?.(supplier.deliveryPlan)||''})).filter(row=>row.text);
+ closures.replaceChildren(...closed.map(({supplier,text})=>{const line=el('p','','supplier-closure-warning'),name=el('strong',supplier.name+': ');name.dataset.userText='';const body=el('span',text);body.dataset.userText='';line.append(name,body);return line;}));closures.hidden=!closed.length;
+ let note=$('supplier-delivery-summary');if(!note){note=el('p','','supplier-delivery-summary small');note.id='supplier-delivery-summary';filters.after(note);}
  const supplier=suppliers.find(supplier=>supplier.id===category),days=deliveryDaysFor(category),plan=window.supplierDeliveryDays?.planText(supplier?.deliveryPlan)||'';note.dataset.appTemplate='{supplier} delivery days: {days}. {plan}';note.dataset.appValues=JSON.stringify({supplier:supplier?.name||'',days:days||'One-off only',plan});note.textContent=days||plan?wording('{supplier} delivery days: {days}. {plan}',{supplier:supplier.name,days:days||'One-off only',plan}):'';note.hidden=!days&&!plan;
  for(const button of filters.querySelectorAll('[data-supplier-id]')){const supplier=suppliers.find(s=>s.id===button.dataset.supplierId),days=deliveryDaysFor(button.dataset.supplierId),plan=supplier?.deliveryPlan;button.title=[days?wording('Delivery days: {days}',{days}):'',window.supplierDeliveryDays?.planText(plan)||''].filter(Boolean).join(' · ');let next=button.querySelector('.supplier-delivery-next');if(plan?.next){if(!next){next=el('small',undefined,'supplier-delivery-next');next.dataset.userText='';button.append(next);}next.textContent=' · Est '+supplierDeliveryDays.dateText(plan.next.date);}else next?.remove();}
 }
@@ -134,7 +139,7 @@ function render(refreshMenu=true){
     title.dataset.userText='';
     const countTemplate=items.length===1?'{count} item':'{count} items';
     itemCount.dataset.appTemplate=countTemplate;itemCount.dataset.appValues=JSON.stringify({count:items.length});itemCount.textContent=wording(countTemplate,{count:items.length});
-    summary.append(title,itemCount);group.append(summary);const days=deliveryDaysFor(supplierId),plan=window.supplierDeliveryDays?.planText(suppliers.find(s=>s.id===supplierId)?.deliveryPlan)||'';if(days||plan){const hint=el('p',wording('Delivery days: {days}. {plan}',{days:days||'One-off only',plan}),'small supplier-delivery-hint');hint.dataset.appTemplate='Delivery days: {days}. {plan}';hint.dataset.appValues=JSON.stringify({days:days||'One-off only',plan});group.append(hint);}
+    summary.append(title,itemCount);group.append(summary);const days=deliveryDaysFor(supplierId),plan=window.supplierDeliveryDays?.planText(suppliers.find(s=>s.id===supplierId)?.deliveryPlan)||'';if(days||plan){const hint=el('p',wording('Delivery days: {days}. {plan}',{days:days||'One-off only',plan}),'small supplier-delivery-hint');hint.dataset.appTemplate='Delivery days: {days}. {plan}';hint.dataset.appValues=JSON.stringify({days:days||'One-off only',plan});group.append(hint);}const closureNote=window.supplierDeliveryDays?.closureText?.(suppliers.find(s=>s.id===supplierId)?.deliveryPlan);if(closureNote){const warning=el('p',closureNote,'small supplier-closure-warning');warning.dataset.userText='';group.append(warning);}
     const content=el('div',undefined,'supplier-stock-content cart-supplier-items');
     for(const p of items){
       const qty=cart[p.id],row=el('div',undefined,'cart-row');row.dataset.productId=p.id;const title=el('strong',p.name);if(p.unitAmount)title.append(el('span',p.unitAmount,'stock-unit-amount'));if(stockOrderRules.describe(p))title.append(el('span',stockOrderRules.describe(p),'small stock-order-rule'));row.append(title);

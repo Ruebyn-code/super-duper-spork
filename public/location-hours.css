@@ -102,3 +102,7 @@
 @media(max-width:600px){.admin-page .supplier-delivery-holiday-row{grid-template-columns:1fr}.admin-page .supplier-delivery-holiday-row select{min-height:40px}}
 .admin-page .supplier-delivery-holidays .supplier-delivery-holiday{flex-direction:row-reverse;justify-content:flex-end;align-items:flex-start;text-align:left}
 .admin-page .supplier-delivery-holidays .supplier-delivery-holiday input{flex:none;margin-top:1px}
+/* Supplier closed periods editor (Delivery timing & exceptions). */
+.supplier-delivery-closures{margin-top:12px;padding-top:10px;border-top:1px solid var(--theme-line,#dce5ed)}.supplier-delivery-closures h4{margin:0 0 4px;font-size:13px}
+.supplier-delivery-closure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:6px;align-items:end;margin:8px 0}.supplier-delivery-closure label{display:flex;flex-direction:column;gap:3px;margin:0;font-size:12px;min-width:0}.supplier-delivery-closure input{min-width:0;width:100%}
+@media(max-width:540px){.supplier-delivery-closure{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.supplier-delivery-closure label:nth-child(3){grid-column:1/-1}.admin-page .supplier-delivery-closure input{font-size:16px}}

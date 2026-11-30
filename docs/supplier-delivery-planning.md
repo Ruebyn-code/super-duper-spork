@@ -29,6 +29,21 @@ Open **Edit location → Supplier delivery days**. Set regular weekdays, then op
   - Older writers that omit these fields keep the saved values.
 - **One-off changes** either skip a dated delivery or add an extra delivery date.
   These take priority over regular weekdays and public holiday settings.
+- **Closed periods** (`closures` [{from, to, note?}], ≤20 per supplier, each ≤92 days,
+  no overlaps, notes ≤80 characters) record a supplier shutdown such as a Christmas
+  break. No regular or holiday-moved deliveries fall inside one (an explicit one-off
+  extra delivery still counts), and an order deadline that lands inside one moves to
+  the day before it starts. Older writers that omit `closures` keep them.
+  - Each plan carries `closure` {from, to, note, lastBefore, resumes} for a period
+    that has started or starts before the following delivery (or within four weeks).
+  - Ordering shows an amber banner above the supplier list, and each cart supplier
+    group and the order review show the same warning, e.g. *Closed Wed, 23 Dec – Sun,
+    10 Jan (Christmas break). Order enough for the Mon, 21 Dec delivery to last until
+    Mon, 11 Jan.* (`supplierDeliveryDays.closureText`, display only).
+  - Because the following delivery is the first one after the break, delivery-based
+    recommendations for the last delivery before it already cover usage until
+    deliveries resume. Items on manual or weekly targets are not changed; the
+    warning reminds staff to order extra.
 
 Timing follows the location state's capital-city Australian timezone; an unset
 state uses Melbourne time. Repeated daylight-saving times use the later instant;
