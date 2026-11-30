@@ -79,7 +79,10 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,above,below,reco
   const key=date+'|'+depth;if(projections.has(key))return projections.get(key);
   const task=(async()=>{const anchor=monday(date),picked=[];
    await load(Array.from({length:12},(_,n)=>shift(date,-7*(n+1))));
-   for(let n=1;n<=52&&picked.length<4;n++){const day=shift(date,-7*n);if(holidays.has(day))continue;if(depth>=MAX_DEPTH||(await status(day,anchor,depth+1)).used)picked.push(day);}
+   // The baseline that judges whether a day is unusual leaves out every earlier unusual day (strictly, no new-normal
+   // exceptions), so a spike can never lift a later baseline and make normal days after it look unusual. Only the
+   // projection actually being made (status) lets a new normal or a swinging weekday back in.
+   for(let n=1;n<=52&&picked.length<4;n++){const day=shift(date,-7*n);if(holidays.has(day))continue;if(depth>=MAX_DEPTH||!(await flag(day,depth+1)))picked.push(day);}
    if(picked.length<4)return null;await load(picked);const values=picked.map(value);if(!values.every(valid))return null;
    return Math.round(values.reduce((a,b)=>a+b,0)/4);})();
   projections.set(key,task);return task;
@@ -100,10 +103,13 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,above,below,reco
   if(holidays.has(date))return{date,used:false,reason:'holiday'};
   const unusual=await flag(date,depth);if(!unusual)return{date,used:true,reason:null};
   const normal=await newNormal(weekday(date),before,depth);
-  // A new normal needs two other same weekdays in the window unusual the same way, so one spike plus one busy week never counts.
-  const others=normal.kinds.filter((kind,index)=>kind===unusual.kind&&normal.dates[index]!==date).length;
+  // A new normal: two weeks in a row unusual the same way (this day and the same weekday right before or after it in the
+  // window), or three of the four latest. The latest must still be past the old projection, so a spike that has passed
+  // (one unusual week) stays out.
+  const others=normal.kinds.filter((kind,index)=>kind===unusual.kind&&normal.dates[index]!==date).length,at=normal.dates.indexOf(date);
+  const inARow=at>=0&&[at-1,at+1].some(index=>normal.kinds[index]===unusual.kind);
   const still=normal.latest!==null&&(unusual.kind==='high'?normal.latest>unusual.usualCents:normal.latest<unusual.usualCents);
-  return others>=2&&still?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
+  return (others>=2||inARow)&&still?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
  }
  return{load,flag,status,value};
 }

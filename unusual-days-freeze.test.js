@@ -38,3 +38,14 @@ test('a spike followed by one slightly busy week is not a new normal once sales 
  const up=ex.classifier({records:step,readRevenue:async()=>[]});
  assert.equal((await up.status('2026-11-02','2026-11-30')).used,true);
 });
+
+test('two low weeks in a row are a new normal and both are used, as long as the latest is still low',async()=>{
+ // Fridays: four normal weeks around $3,588, then 20 Nov $2,826.50 and 27 Nov $2,500.57 with a 20% Below limit.
+ const fridays=[358778,358778,358778,358778,282650,250057],records=fridays.map((amount,i)=>({weekStart:shift('2026-10-19',7*i),days:[1000,1000,1000,1000,amount,2000,2500]}));
+ const check=ex.classifier({records,below:{type:'percent',percent:20},readRevenue:async()=>[]});
+ assert.equal((await check.flag('2026-11-20'))?.kind,'low');assert.equal((await check.flag('2026-11-27'))?.kind,'low');
+ for(const day of ['2026-11-20','2026-11-27']){const status=await check.status(day,'2026-11-30');assert.equal(status.used,true,day+' is used');assert.equal(status.reason,'new-normal');}
+ // One low Friday on its own stays out.
+ const single=ex.classifier({records:records.slice(0,5),below:{type:'percent',percent:20},readRevenue:async()=>[]});
+ assert.equal((await single.status('2026-11-20','2026-11-23')).used,false);
+});
