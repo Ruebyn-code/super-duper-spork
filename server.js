@@ -464,6 +464,12 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         const archive=await invoices.bundle(dataDir,session,invoiceBundle[1]);
         try{if(res.destroyed)return;res.writeHead(200,{'Content-Type':'application/zip','Content-Length':archive.size,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(archive.name).replace(/['()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase()),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});await pipeline(Readable.from(archive.chunks(),{objectMode:false}),res);}catch(error){res.destroy();}finally{await archive.close();}return;
       }
+      const transferReceiptRoute=req.url.match(/^\/api\/invoices\/transfer-receipts\/([a-f0-9-]{36})(?:\?.*)?$/i);
+      if(transferReceiptRoute&&req.method==='GET'){
+        if(requestUrl.searchParams.get('location')!==session.locationId)fail('The selected location changed. Refresh the weekly bundles.',409);
+        const receipt=await invoices.transferReceipt(dataDir,session,transferReceiptRoute[1]);
+        res.writeHead(200,{'Content-Type':'application/pdf','Content-Length':receipt.data.length,'Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(receipt.name).replace(/['()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase()),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});return res.end(receipt.data);
+      }
       if(req.url==='/api/invoices/suppliers'&&req.method==='GET'){
         if(!can(session,'invoices.edit'))fail('Invoice editing permission required.',403);
         return json(200,{companyId:session.companyId,locationId:session.locationId,suppliers:(await readCatalogue()).suppliers.map(({id,name})=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name,'en-AU'))});
@@ -472,7 +478,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       const priceConfirmation=req.url.match(/^\/api\/invoices\/([a-f0-9-]{36})\/confirm-prices$/i);
       if(priceConfirmation&&req.method==='POST'){if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);return json(200,await invoicePrices.createStore(dataDir,catalogueStore).confirm(session,priceConfirmation[1],await body(req,160000)));}
       if(req.url==='/api/invoices'){
-        if(req.method==='GET')return json(200,await invoices.list(dataDir,session,requestUrl.searchParams.get('week')));
+        if(req.method==='GET')return json(200,await invoices.list(dataDir,session,requestUrl.searchParams.get('week'),{transferReceipts:requestUrl.searchParams.get('receipts')==='1'}));
         if(req.method==='POST'){if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token. Sign in again.',403);const saved=await invoices.create(dataDir,session,await body(req,16000000));return json(saved.alreadySaved?200:201,saved);}
         res.setHeader('Allow','GET, POST');fail('Unsupported invoice action.',405);
       }

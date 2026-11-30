@@ -43,6 +43,16 @@ instead of silently omitting a file. Context changes cancel the browser request;
 the endpoint also checks the requested location. Downloads are private, uncached
 reads and never modify invoices, expenses, prices or orders or contact providers.
 
+## Stock transfer receipts in weekly bundles
+
+Every **received** stock transfer files a **transfer receipt** in both stores' Weekly bundles (`transfer-receipts.js`): *Transfer to …* for the sending store and *Transfer from …* for the receiving store, numbered `TR-` plus the first eight characters of the transfer ID. The receipt goes in the Monday–Sunday week its cost is counted in Net transfers (the transfer date when it was backdated or corrected, otherwise the day it was received, with Sunday moving to the next Monday like other transfer costs), so the bundle and the weekly report agree. Sent-but-not-received and cancelled transfers have no receipt.
+
+- Receipts are worked out from the saved transfer record on every read (nothing extra is stored), so a corrected transfer date moves the receipt and a cancelled transfer never shows one.
+- They never add to invoice totals: the bundle total, Cost of goods and every other invoice reader stay invoice-only, and transfer costs keep counting through Net transfers. Only the bundles screen asks for them (`GET /api/invoices?receipts=1`), and a week with only transfers still gets a bundle.
+- **View** opens the receipt PDF (`GET /api/invoices/transfer-receipts/:transferId?location=`, invoice viewing, private/no-store; 404 for transfers that are not received or not at the selected store). **Download bundle** adds each week's receipt PDFs after the invoice originals.
+- The PDF (built by the dependency-free `simple-pdf.js`, deterministic, Latin-1 text with unsupported characters shown as ?) lists the store, from/to stores and companies, transfer date, who sent and received it and when, the bundle week, each item with SKU, unit, quantity, unit cost and line total, the cost moved out of or into the store (or that costs were not moved), and the notes.
+- Receipts are hidden when the network's transfers permission is switched off.
+
 Daily sales, forecast revenue, ordering budgets, legacy Home order metrics, stock counts/usage and placed orders retain their existing sources. Invoice price changes still require the existing explicit price confirmation.
 
 Explicitly confirmed stock price changes also update the effective price in the latest order containing each item at every location in that company. History, budgets and placed-order reference costs use those revised totals, while financial Cost of goods still includes saved invoices only. Original order snapshots and sent messages remain available unchanged; confirmation never resends them. See [Order history](order-history.md).

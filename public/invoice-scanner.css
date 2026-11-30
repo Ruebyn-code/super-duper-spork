@@ -11,3 +11,7 @@
 .invoice-ai-choice{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important}.invoice-ai-choice input{width:18px;height:18px;margin:0}
 .invoice-ai-dialog input:not([type=checkbox]){width:100%;min-width:0}.invoice-ai-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:13px}.invoice-ai-facts dt{font-weight:600}.invoice-ai-facts dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:720px){.invoice-ai-dialog input:not([type=checkbox]){font-size:16px}}
+/* Stock transfer receipts in weekly bundles: marked apart from invoices (they are not in the invoice total). */
+.invoice-bundle-row.invoice-transfer-receipt{border-left:3px solid color-mix(in srgb,var(--primary,#0b72e7) 55%,transparent);padding-left:9px;background:color-mix(in srgb,var(--primary,#0b72e7) 5%,transparent)}
+.invoice-transfer-receipt strong::before{content:'⇄ ';color:var(--primary,#0b72e7)}
+@media(forced-colors:active){.invoice-bundle-row.invoice-transfer-receipt{border-left-color:CanvasText;background:Canvas}}
