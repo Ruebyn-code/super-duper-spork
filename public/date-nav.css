@@ -30,3 +30,19 @@
    (no double border); an opened date field keeps the wrapper frame. */
 .date-nav-adopted .date-control:not(.date-open){height:auto;overflow:hidden;margin:0;border:0;background:none;box-shadow:none}
 .date-nav-adopted .date-control:not(.date-open) .date-nav-calendar{border:1px solid var(--theme-line,#d3dfea);border-radius:8px;background:var(--theme-surface,#fff)}
+/* Roster builder: the week bar, view switch and Copy/Publish stay on one line without scrolling. When it is
+   measured too tight (dateNav fit), Previous/Next shorten to their arrows, then Copy week to its icon, then gaps. */
+.roster-builder .rostering-weekbar.date-nav-adopted{flex-wrap:nowrap;overflow:visible;gap:8px;min-width:0}
+.roster-builder .rostering-weekbar.date-nav-adopted>*{flex-shrink:0}
+.roster-builder .rostering-weekbar.date-nav-adopted .rostering-week-arrows>div{min-width:0}
+.roster-builder .rostering-weekbar.date-nav-adopted .rostering-week-arrows strong{white-space:nowrap}
+.roster-builder .rostering-weekbar.date-nav-adopted .rostering-week-tools{flex-wrap:nowrap}
+.roster-builder .rostering-weekbar.date-nav-adopted .date-nav-steps{flex-wrap:nowrap;gap:5px}
+.roster-builder .rostering-weekbar.date-nav-adopted .date-nav-steps .date-nav-step{min-height:32px;padding:6px 10px;font-size:11px}
+.roster-builder .rostering-weekbar.date-nav-adopted .roster-toolbar-controls{flex:1 0 auto;flex-wrap:nowrap;gap:8px}
+.date-nav-short .date-nav-previous .date-nav-word,.date-nav-short .date-nav-next .date-nav-word{display:none}
+.date-nav-short .date-nav-steps .date-nav-previous,.date-nav-short .date-nav-steps .date-nav-next{padding-inline:9px!important}
+.roster-builder .date-nav-tight .roster-builder-copy-label{display:none}
+.roster-builder .date-nav-tight .roster-builder-views button{padding-inline:7px!important}
+.roster-builder .date-nav-tighter,.roster-builder .date-nav-tighter .roster-toolbar-controls,.roster-builder .date-nav-tighter .date-nav-steps{gap:4px!important}
+.roster-builder .date-nav-tighter{padding-inline:6px!important}

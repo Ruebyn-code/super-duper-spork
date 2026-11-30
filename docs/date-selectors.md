@@ -22,6 +22,9 @@ Mark the page's own date input. The script builds the controls around it:
 
 For a bar a page builds itself, call `dateNav.adopt({group, calendar, previous, next, current, previousText, nextText})`.
 Rostering, Checklists and Prep list do this. Their buttons and handlers stay the same.
+An optional `fit` list of classes keeps a bar on one line: when it is measured too narrow, each class is added in turn
+(`date-nav-short` turns Previous/Next into their arrows). Rostering uses this so the week, view switch and
+Copy/Publish stay on one line without scrolling, keeping full words whenever they fit.
 
 ## Rules
 

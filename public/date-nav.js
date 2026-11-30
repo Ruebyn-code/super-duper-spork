@@ -39,7 +39,9 @@
   input.form?.addEventListener('reset',()=>setTimeout(update));
   return{wrap,update};
  }
- function stepButton(textValue,cls,action){const b=node('button','date-nav-step '+cls);b.type='button';b.append(mark(node('span','date-nav-step-text',textValue),textValue));b.setAttribute('aria-label',word(textValue));b.onclick=action;return b;}
+ // Step text keeps its arrow in its own span so tight bars can show just the arrow (the word stays for screen readers via aria-label).
+ function stepText(label){const box=node('span','date-nav-step-text'),m=/^(←\s*)?(.*?)(\s*→)?$/.exec(label);if(m[1])box.append(node('span','date-nav-arrow',m[1].trim()),' ');box.append(mark(node('span','date-nav-word',m[2]),m[2]));if(m[3])box.append(' ',node('span','date-nav-arrow',m[3].trim()));box.querySelectorAll('.date-nav-arrow').forEach(a=>a.setAttribute('aria-hidden','true'));return box;}
+ function stepButton(textValue,cls,action){const b=node('button','date-nav-step '+cls);b.type='button';b.append(stepText(textValue));b.setAttribute('aria-label',word(textValue));b.onclick=action;return b;}
  function steps(mode,{previous,next,current}){
   const unit=mode==='day'?'day':mode==='week'?'week':'period';
   const box=node('span','date-nav-steps');
@@ -67,11 +69,18 @@
   group.append(stepBox);
  }
  // Restyle an existing hand-built bar into the same order and look; its own buttons and handlers are kept.
- function adopt({group,calendar,previous,next,current,previousText,nextText}){
+ // Optional fit: when the bar can't hold everything on one line, add each class in turn until it does
+ // (e.g. Previous/Next shorten to arrows). Measured, so it follows the company's fonts and wording.
+ function fitBar(group,classes){
+  if(!classes?.length||typeof ResizeObserver!=='function')return;let busy=false;
+  const fit=()=>{if(busy)return;busy=true;group.classList.remove(...classes);for(const cls of classes){if(group.scrollWidth<=group.clientWidth+1)break;group.classList.add(cls);}busy=false;};
+  new ResizeObserver(()=>requestAnimationFrame(fit)).observe(group);document.fonts?.ready?.then(fit);fit();
+ }
+ function adopt({group,calendar,previous,next,current,previousText,nextText,fit}){
   if(!group||group.dataset.dateNavAdopted)return;group.dataset.dateNavAdopted='1';group.classList.add('date-nav','date-nav-adopted');
   calendar?.classList.add('date-nav-calendar');
-  for(const [button,label,cls] of [[previous,previousText,'date-nav-previous'],[next,nextText,'date-nav-next'],[current,null,'date-nav-current']]){if(!button)continue;button.classList.add('date-nav-step',cls);if(label&&!button.querySelector('.date-nav-step-text')){button.querySelectorAll('svg').forEach(svg=>svg.remove());if(/^[‹›<>]$/.test(button.textContent.trim()))button.textContent='';button.append(mark(node('span','date-nav-step-text',label),label));}}
-  const box=node('span','date-nav-steps');for(const button of [previous,next,current])if(button)box.append(button);const anchor=calendar?.closest('.date-control')||calendar;if(anchor)anchor.after(box);else group.prepend(box);
+  for(const [button,label,cls] of [[previous,previousText,'date-nav-previous'],[next,nextText,'date-nav-next'],[current,null,'date-nav-current']]){if(!button)continue;button.classList.add('date-nav-step',cls);if(label&&!button.querySelector('.date-nav-step-text')){button.querySelectorAll('svg').forEach(svg=>svg.remove());if(/^[‹›<>]$/.test(button.textContent.trim()))button.textContent='';button.append(stepText(label));}}
+  const box=node('span','date-nav-steps');for(const button of [previous,next,current])if(button)box.append(button);const anchor=calendar?.closest('.date-control')||calendar;if(anchor)anchor.after(box);else group.prepend(box);fitBar(group,fit);
  }
  function scan(root=document){root.querySelectorAll?.('input[data-date-nav]:not([data-date-nav-ready])').forEach(enhance);}
  window.dateNav={enhance,adopt,scan,today,shift,monday};
