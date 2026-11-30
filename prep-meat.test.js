@@ -7,10 +7,15 @@ test('rod plans split the day total and take yesterday\'s leftover off the after
  assert.deepEqual(meat.plan(sales,420000,3),{total:28,morning:14,afternoonShare:14,afternoon:11,leftoverTaken:3});
  assert.equal(meat.plan(sales,420000,20).afternoon,0,'a big leftover never makes the rod negative');
  assert.equal(meat.plan(sales,420000,20).leftoverTaken,14);
- const percent={basis:'percent',percent:0.5,morningPercent:60,roundTo:0.5};
- assert.deepEqual(meat.plan(percent,420000,null),{total:21,morning:13,afternoonShare:8.5,afternoon:8.5,leftoverTaken:0},'0.5% of $4,200 is 21, split 60/40 and rounded up to 0.5');
+ // Percent of sales spent on the meat, divided by its cost: 21% of $3,500 = $735, at $23.10/kg = 31.818 kg.
+ const lamb={basis:'percent',percent:21,costCents:2310,morningPercent:50};
+ assert.equal(meat.dayTotal(lamb,350000),31.818181818181817);
+ assert.deepEqual(meat.plan(lamb,350000,null),{total:31.818,morning:15.909,afternoonShare:15.909,afternoon:15.909,leftoverTaken:0});
+ const percent={basis:'percent',percent:21,costCents:2310,morningPercent:60,roundTo:0.5};
+ assert.deepEqual(meat.plan(percent,350000,null),{total:31.818,morning:19.5,afternoonShare:13,afternoon:13,leftoverTaken:0},'split 60/40 and rounded up to 0.5');
+ assert.equal(meat.dayTotal({basis:'percent',percent:21},350000),null,'no cost means no total');
  assert.deepEqual(meat.plan(sales,null,3),{total:null,morning:null,afternoonShare:null,afternoon:null,leftoverTaken:0},'no projection means unknown plans');
- for(const bad of [{name:''},{amount:0},{amount:1.2345},{salesPer:0},{basis:'percent',percent:0},{basis:'percent',percent:101},{morningPercent:101},{morningPercent:12.5},{roundTo:0},{basis:'weekly'}])assert.throws(()=>meat.details(chicken(bad)),/meat|amount|projected sales|percent|morning|Round/i);
+ for(const bad of [{name:''},{amount:0},{amount:1.2345},{salesPer:0},{basis:'percent',percent:0,costCents:2310},{basis:'percent',percent:101,costCents:2310},{basis:'percent',percent:21},{basis:'percent',percent:21,costCents:0},{basis:'percent',percent:21,costCents:23.1},{morningPercent:101},{morningPercent:12.5},{roundTo:0},{basis:'weekly'}])assert.throws(()=>meat.details(chicken(bad)),/meat|amount|projected sales|percent|cost|morning|Round/i);
  assert.equal(meat.details(chicken({morningPercent:undefined})).morningPercent,50,'the rods split evenly by default');
 });
 test('staff record each rod and the leftover; managers set up meats; sales figures stay with sales viewers',async t=>{
@@ -21,15 +26,16 @@ test('staff record each rod and the leftover; managers set up meats; sales figur
  const input=chicken(),[first,again]=await Promise.all([store.meat.create(manager,input),store.meat.create(manager,input)]);assert.equal(first.id,again.id,'retries create one meat');
  await assert.rejects(store.meat.create(manager,{...input,name:'Other'}),{status:409});
  await assert.rejects(store.meat.create(staff,chicken()),{status:403},'staff cannot set up meats');
- const pork=await store.meat.create(manager,chicken({name:'Pork gyros',basis:'percent',percent:0.5,amount:undefined,salesPer:undefined,morningPercent:60,roundTo:0.5}));
+ const pork=await store.meat.create(manager,chicken({name:'Pork gyros',basis:'percent',percent:21,costCents:2310,amount:undefined,salesPer:undefined,morningPercent:60,roundTo:0.5}));
  // Yesterday's close: 3 kg of chicken left over, entered after midnight.
  const yesterday=await store.meat.setLeftover(staff,{date:'2026-10-18',itemId:first.id,quantity:3,revision:0});assert.equal(yesterday.quantity,3);assert.equal(yesterday.by.name,'Staff');
  let list=await store.meat.list(staff);assert.equal(list.date,'2026-10-19');assert(list.canEdit);assert.equal(list.canManage,false);assert(!Object.hasOwn(list,'items'));assert(!Object.hasOwn(list,'projectedSalesCents'));
  let row=list.rows.find(entry=>entry.id===first.id);
  assert.equal(row.total,28);assert.equal(row.morning.planned,14);assert.equal(row.afternoon.planned,11);assert.equal(row.afternoon.leftoverTaken,3);assert.equal(row.previousLeftover,3);
  for(const key of ['basis','amount','salesPer','percent'])assert(!Object.hasOwn(row,key),'staff without sales viewing see amounts, not the sales ratio');
- const managed=await store.meat.list(manager);assert.equal(managed.projectedSalesCents,420000);assert.equal(managed.rows.find(entry=>entry.id===pork.id).percent,0.5);assert.equal(managed.items.length,2);
- assert.equal(managed.rows.find(entry=>entry.id===pork.id).morning.planned,13);
+ const managed=await store.meat.list(manager);assert.equal(managed.projectedSalesCents,420000);assert.equal(managed.rows.find(entry=>entry.id===pork.id).percent,21);assert.equal(managed.rows.find(entry=>entry.id===pork.id).costCents,2310);assert.equal(managed.items.length,2);
+ assert.equal(managed.rows.find(entry=>entry.id===pork.id).total,38.182,'21% of $4,200 is $882, at $23.10/kg is 38.182 kg');assert.equal(managed.rows.find(entry=>entry.id===pork.id).morning.planned,23);
+ for(const key of ['percent','costCents'])assert(!Object.hasOwn(list.rows.find(entry=>entry.id===pork.id),key),'staff do not see the percent or cost');
  // The morning rod came out at 14.6 kg rather than 14.
  const rod=await store.meat.setRod(staff,{date:'2026-10-19',itemId:first.id,rod:'morning',quantity:14.6,revision:0});assert.equal(rod.made,14.6);assert.equal(rod.planned,14);
  assert.equal((await store.meat.setRod(staff,{date:'2026-10-19',itemId:first.id,rod:'morning',quantity:14.6,revision:0})).revision,1,'repeating the same amount is harmless');

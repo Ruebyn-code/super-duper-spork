@@ -72,8 +72,9 @@ gyros), set up by prep managers (`prep.manage`) in **Manage meats** (`POST/PUT/D
 actor-bound `requestId` creates, revision-checked edits, hidden-record deletes, up to 50 per location).
 
 - **Day total** comes from that day's projected sales (the normal daily projection), either as an amount per projected
-  sales dollars (for example 1 kg per $150) or as a percent of projected sales (0.5 % of $4,000 → 20 kg). No projection
-  means the total and rod plans show as unknown, never a guess.
+  sales dollars (for example 1 kg per $150) or as a percent of projected sales spent on the meat divided by its cost per
+  unit (`percent` + `costCents`: 21 % of $3,500 = $735, at $23.10/kg = 31.818 kg). No projection (or no cost on a
+  percent meat) means the total and rod plans show as unknown, never a guess.
 - **Two rods a day**: the morning rod is its share of the total (`morningPercent`, 50 % by default); the afternoon rod is
   the rest **less what was left over at yesterday's close** (never below zero). Each rod can round up to `roundTo`.
 - **Made**: staff (`prep.view`) enter what each rod actually came to when it isn't exactly the plan
@@ -82,5 +83,5 @@ actor-bound `requestId` creates, revision-checked edits, hidden-record deletes, 
 - **Left over at close** (`POST /api/prep-list/meat/leftover`, revision-checked) comes off the next day's afternoon rod.
 - Amounts can be entered for today and yesterday (closing often runs past midnight); other days are read-only. Blank
   clears an entry. Every entry keeps who/when and a short history.
-- The sales ratio and projected sales figure show only to people with `sales.view`; others see amounts in kg.
+- The sales ratio, percent, cost and projected sales figure show only to people with `sales.view`; others see amounts in kg.
 - Meats removed later still show on days that have records, from their saved snapshots. Reads never write.

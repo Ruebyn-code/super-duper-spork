@@ -16,26 +16,29 @@ const round3=value=>Math.round(value*1000)/1000;
 const text=(value,max,label,required=false)=>{if(value===undefined||value===null)value='';if(typeof value!=='string'||value.length>max)fail(label+' may contain up to '+max+' characters.');value=value.trim();if(required&&!value)fail('Enter the '+label.toLowerCase()+'.');return value;};
 const RODS=['morning','afternoon'];
 // Validated meat settings. basis 'sales': `amount` per `salesPer` whole dollars of projected sales; basis 'percent':
-// `percent` % of the projected sales dollars, as an amount (0.5 % of $4,000 → 20). `morningPercent` of the day's total
+// `percent` % of the projected sales dollars spent on this meat, divided by its cost per unit (`costCents`), so
+// 21 % of $3,500 at $23.10/kg → $735 ÷ $23.10 = 31.818 kg. `morningPercent` of the day's total
 // goes on the morning rod and the rest on the afternoon rod; `roundTo` optionally rounds each rod up.
 function details(input){
  if(!input||typeof input!=='object')fail('Enter the meat details.');
  const name=text(input.name,80,'Meat name',true),basis=input.basis==='percent'?'percent':input.basis==='sales'||input.basis===undefined?'sales':fail('Choose an amount per projected sales or a percent of projected sales.');
- let amount=null,salesPer=null,percent=null;
+ let amount=null,salesPer=null,percent=null,costCents=null;
  if(basis==='sales'){
   if(!thousandths(input.amount)||input.amount<=0||input.amount>100000)fail('Enter an amount above 0 with up to three decimal places.');amount=input.amount;
   if(!Number.isSafeInteger(input.salesPer)||input.salesPer<1||input.salesPer>1000000)fail('Enter the projected sales amount (whole dollars from $1 to $1,000,000).');salesPer=input.salesPer;
- }else{if(!thousandths(input.percent)||input.percent<=0||input.percent>100)fail('Enter a percent of projected sales above 0 and up to 100, with up to three decimal places.');percent=input.percent;}
+ }else{if(!thousandths(input.percent)||input.percent<=0||input.percent>100)fail('Enter a percent of projected sales above 0 and up to 100, with up to three decimal places.');percent=input.percent;
+  if(!Number.isSafeInteger(input.costCents)||input.costCents<1||input.costCents>10000000)fail('Enter the meat\'s cost per unit (from $0.01 to $100,000).');costCents=input.costCents;}
  const morningPercent=input.morningPercent===undefined||input.morningPercent===null?50:input.morningPercent;
  if(!Number.isInteger(morningPercent)||morningPercent<0||morningPercent>100)fail('Enter the morning rod share as a whole percent from 0 to 100.');
  let roundTo=null;if(input.roundTo!==undefined&&input.roundTo!==null&&input.roundTo!==''){if(!thousandths(input.roundTo)||input.roundTo<=0||input.roundTo>1000)fail('Round each rod up to a number above 0 with up to three decimal places, or leave it blank.');roundTo=input.roundTo;}
- return{name,unit:text(input.unit,20,'Unit')||'kg',basis,...(basis==='sales'?{amount,salesPer}:{percent}),morningPercent,...(roundTo?{roundTo}:{}),notes:text(input.notes,300,'Notes'),active:input.active!==false};
+ return{name,unit:text(input.unit,20,'Unit')||'kg',basis,...(basis==='sales'?{amount,salesPer}:{percent,costCents}),morningPercent,...(roundTo?{roundTo}:{}),notes:text(input.notes,300,'Notes'),active:input.active!==false};
 }
 const roundUp=(value,step)=>{if(value<=0)return 0;const unit=Math.round((step||0.001)*1000),steps=Math.ceil(Math.round(value*1000)/unit-1e-9);return round3(steps*unit/1000);};
 // The day's total before rounding; unknown projections stay unknown.
 function dayTotal(meat,projectedCents){
  if(!Number.isSafeInteger(projectedCents)||projectedCents<0)return null;
- return meat.basis==='percent'?projectedCents/100*meat.percent/100:meat.amount*projectedCents/(meat.salesPer*100);
+ if(meat.basis==='percent')return Number.isSafeInteger(meat.costCents)&&meat.costCents>0?projectedCents*meat.percent/100/meat.costCents:null;
+ return meat.amount*projectedCents/(meat.salesPer*100);
 }
 // Plans for both rods. The morning rod is its share of the total; the afternoon rod is the rest less what was left over
 // at yesterday's close (never below zero). Each rod rounds up to `roundTo` (or to 0.001). Unknown totals give unknown plans.
@@ -68,8 +71,8 @@ function create({folder,need,mutate,readJson,today,now,projection,person}){
   const rod=key=>{const entry=rodRecords?.[key],made=quantity(entry?.made===undefined?null:{quantity:entry.made}),planned=made!==null&&typeof entry.planned==='number'?entry.planned:value[key];
    return{planned,made,difference:made!==null&&typeof planned==='number'?round3(made-planned):null,revision:entry?.revision||0,by:made!==null?entry.by||null:null,at:made!==null?entry.at||null:null};};
   const morning=rod('morning'),afternoon=rod('afternoon'),leftover=quantity(leftoverRecord);
-  return{id:meat.id,name:meat.name,unit:meat.unit||'kg',morningPercent:meat.morningPercent??50,...(meat.removed?{removed:true}:{}),total:value.total,...(value.total===null&&!meat.removed?{totalReason:'No sales projection for this day yet.'}:{}),
-   ...(salesView&&!meat.removed?{basis:meat.basis,...(meat.basis==='percent'?{percent:meat.percent}:{amount:meat.amount,salesPer:meat.salesPer}),...(meat.roundTo?{roundTo:meat.roundTo}:{})}:{}),
+  return{id:meat.id,name:meat.name,unit:meat.unit||'kg',morningPercent:meat.morningPercent??50,...(meat.removed?{removed:true}:{}),total:value.total,...(value.total===null&&!meat.removed?(meat.basis==='percent'&&!(meat.costCents>0)?{totalMissing:'cost',totalReason:'Add the cost per unit in Manage meats.'}:{totalMissing:'projection',totalReason:'No sales projection for this day yet.'}):{}),
+   ...(salesView&&!meat.removed?{basis:meat.basis,...(meat.basis==='percent'?{percent:meat.percent,costCents:meat.costCents}:{amount:meat.amount,salesPer:meat.salesPer}),...(meat.roundTo?{roundTo:meat.roundTo}:{})}:{}),
    morning,afternoon:{...afternoon,share:value.afternoonShare,leftoverTaken:value.leftoverTaken},previousLeftover,
    made:morning.made===null&&afternoon.made===null?null:round3((morning.made??0)+(afternoon.made??0)),
    leftover:{quantity:leftover,revision:leftoverRecord?.revision||0,by:leftover!==null?leftoverRecord.by||null:null,at:leftover!==null?leftoverRecord.at||null:null}};
@@ -91,7 +94,7 @@ function create({folder,need,mutate,readJson,today,now,projection,person}){
   return mutate(itemsFile(actor),{items:[]},state=>{
    const item=(state.items||[]).find(entry=>entry.id===id&&!entry.deleted&&entry.companyId===actor.companyId);if(!item)fail('Meat not found.',404);
    if(item.revision!==input.revision)fail('This meat changed since you opened it. Reload to see the latest version.',409);
-   for(const key of ['amount','salesPer','percent','roundTo'])delete item[key];
+   for(const key of ['amount','salesPer','percent','costCents','roundTo'])delete item[key];
    Object.assign(item,values,{revision:item.revision+1,updatedAt:new Date(now()).toISOString(),updatedBy:person(actor)});return{changed:true,value:present(item)};
   });
  }
