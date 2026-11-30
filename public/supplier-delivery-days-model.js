@@ -38,5 +38,30 @@
   if(resumes)return range+' No more deliveries before then; deliveries resume '+resumes+'.';
   return range;
  }
- return{days,holidayRules,holidayRule,closedOn,closureDays,normalize,describe,date,dateText,planText,closureText};
+ // Supplier closures set in the supplier's own settings (company-wide), each for every store or chosen stores.
+ // [{id,from,to,note?,allLocations:true}|{id,from,to,note?,locationIds:[...]}], ≤30 per supplier, each ≤92 days.
+ function normalizeSupplierClosures(list,validLocationIds){
+  if(!Array.isArray(list)||list.length>30)throw Error('Use up to 30 closed periods per supplier.');const valid=new Set(validLocationIds||[]),ids=new Set();
+  return list.map(item=>{
+   if(!item||typeof item!=='object')throw Error('Enter each closed period.');
+   const id=typeof item.id==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(item.id)?item.id:null;if(!id||ids.has(id))throw Error('Each closed period needs its own ID. Reload and try again.');ids.add(id);
+   if(!date(item.from)||!date(item.to)||item.to<item.from)throw Error('Enter a closed period with a start date on or before its end date.');if(closureDays(item)>92)throw Error('A closed period can be up to 92 days.');
+   if(item.note!==undefined&&item.note!==null&&(typeof item.note!=='string'||item.note.trim().length>80))throw Error('Keep closed period notes to 80 characters.');
+   const note=typeof item.note==='string'&&item.note.trim()?{note:item.note.trim()}:{};
+   if(item.allLocations===true)return{id,from:item.from,to:item.to,...note,allLocations:true};
+   if(!Array.isArray(item.locationIds)||!item.locationIds.length||item.locationIds.length>500||new Set(item.locationIds).size!==item.locationIds.length||item.locationIds.some(value=>!valid.has(value)))throw Error('Choose All stores or at least one store for each closed period.');
+   return{id,from:item.from,to:item.to,...note,locationIds:[...item.locationIds].sort()};
+  }).sort((a,b)=>a.from.localeCompare(b.from)||a.to.localeCompare(b.to)||a.id.localeCompare(b.id));
+ }
+ // A store's delivery schedules with its suppliers' closures added (suppliers without a schedule get one, so the closure still shows).
+ function withSupplierClosures(schedules,suppliers,locationId){
+  const result=(schedules||[]).map(row=>({...row}));
+  for(const supplier of suppliers||[]){
+   const closures=(supplier?.closures||[]).filter(item=>item.allLocations||item.locationIds?.includes(locationId)).map(({from,to,note})=>({from,to,...(note?{note}:{})}));if(!closures.length)continue;
+   let row=result.find(item=>item.supplierId===supplier.id);if(!row){row={supplierId:supplier.id,days:[]};result.push(row);}
+   row.closures=[...(row.closures||[]),...closures].sort((a,b)=>a.from.localeCompare(b.from)||a.to.localeCompare(b.to));
+  }
+  return result;
+ }
+ return{days,holidayRules,holidayRule,closedOn,closureDays,normalize,normalizeSupplierClosures,withSupplierClosures,describe,date,dateText,planText,closureText};
 });

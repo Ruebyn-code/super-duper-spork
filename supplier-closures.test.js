@@ -44,3 +44,30 @@ test('closed periods save through the location delivery settings and reach Order
  assert.equal((await app.request(app.office,url,'PUT',{companyId,locationId:app.location,revision:2,schedules:[{supplierId:'office',days,closures:[{from:day(5),to:day(2)}]}]})).status,400);
  assert.equal(app.calls.length,0);
 });
+
+test('supplier closures apply to all stores or only the chosen ones',()=>{
+ const list=model.normalizeSupplierClosures([{id:'b',from:'2026-12-23',to:'2027-01-10',note:' Christmas ',locationIds:['south','north']},{id:'a',from:'2026-04-03',to:'2026-04-06',allLocations:true}],['north','south']);
+ assert.deepEqual(list,[{id:'a',from:'2026-04-03',to:'2026-04-06',allLocations:true},{id:'b',from:'2026-12-23',to:'2027-01-10',note:'Christmas',locationIds:['north','south']}]);
+ for(const bad of [[{id:'x',from:'2026-12-23',to:'2027-01-10',locationIds:[]}],[{id:'x',from:'2026-12-23',to:'2027-01-10',locationIds:['elsewhere']}],[{id:'x',from:'2026-12-23',to:'2026-12-01',allLocations:true}],[{id:'x',from:'2026-01-01',to:'2026-06-01',allLocations:true}],[{id:'x',from:'2026-12-23',to:'2026-12-24',allLocations:true},{id:'x',from:'2026-12-25',to:'2026-12-26',allLocations:true}],[{from:'2026-12-23',to:'2026-12-24',allLocations:true}]])assert.throws(()=>model.normalizeSupplierClosures(bad,['north','south']),JSON.stringify(bad).slice(0,50));
+ const suppliers=[{id:'s',closures:list},{id:'other',closures:[{id:'c',from:'2026-12-24',to:'2026-12-26',locationIds:['north']}]}];
+ const south=model.withSupplierClosures([{supplierId:'s',days:['mon'],closures:[{from:'2026-08-01',to:'2026-08-02'}]}],suppliers,'south');
+ assert.deepEqual(south,[{supplierId:'s',days:['mon'],closures:[{from:'2026-04-03',to:'2026-04-06'},{from:'2026-08-01',to:'2026-08-02'},{from:'2026-12-23',to:'2027-01-10',note:'Christmas'}]}],'store closures and supplier closures for this store combine; other suppliers’ store-only closures stay out');
+ assert.deepEqual(model.withSupplierClosures([],suppliers,'north').map(row=>[row.supplierId,row.closures.length]),[['s',2],['other',1]],'suppliers without a store schedule still get their closures');
+});
+
+test('supplier closures save from the supplier settings and reach only the chosen stores’ Ordering',async t=>{
+ const app=await fixture({fetchImpl:()=>{throw Error('Unexpected provider call');}});t.after(()=>app.close());await app.api(app.office,'/api/catalogue');
+ const south=await app.api(app.office,'/api/locations','POST',{name:'Delivery South'}),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne'}).format(new Date()),day=n=>time.shift(today,n);
+ const url='/api/suppliers/office/closures',closure={id:'christmas',from:day(10),to:day(24),note:'Christmas break',locationIds:[south.id]};
+ assert.equal((await app.request(app.staff,url,'PUT',{revision:0,closures:[closure]})).status,403,'supplier management is required');
+ assert.equal((await app.request(app.office,url,'PUT',{revision:0,closures:[closure]},{'X-CSRF-Token':'wrong'})).status,403);
+ assert.equal((await app.request(app.office,url,'PUT',{revision:0,closures:[{...closure,locationIds:['not-a-store']}]})).status,400);
+ const saved=await app.api(app.office,url,'PUT',{revision:0,closures:[closure]});assert.equal(saved.revision,1);assert.deepEqual(saved.closures,[closure]);
+ assert.equal((await app.request(app.office,url,'PUT',{revision:0,closures:[]})).status,409,'stale screens cannot overwrite closures');
+ const plan=headers=>app.api(app.office,'/api/catalogue','GET',undefined,headers).then(result=>result.suppliers.find(s=>s.id==='office').deliveryPlan);
+ assert.equal((await plan({'X-Location-Id':south.id})).closure.note,'Christmas break','the chosen store is warned');
+ assert.equal((await plan())?.closure,undefined,'other stores are not');
+ await app.api(app.office,url,'PUT',{revision:1,closures:[{...closure,locationIds:undefined,allLocations:true}]});
+ assert.equal((await plan()).closure.from,day(10),'All stores reaches every store');
+ assert.equal(app.calls.length,0);
+});

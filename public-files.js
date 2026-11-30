@@ -192,6 +192,7 @@ module.exports={'/live-sync.js':'live-sync.js','/reference-pack.js':'reference-p
   '/admin.js':'admin.js',
   '/stock-item-editor.js':'stock-item-editor.js',
   '/supplier-setup.js':'supplier-setup.js',
+  '/supplier-closures.js':'supplier-closures.js',
   '/stock-admin-modern.js':'stock-admin-modern.js',
   '/stock-admin-modern.css':'stock-admin-modern.css',
   '/setup-wizard.css':'setup-wizard.css',

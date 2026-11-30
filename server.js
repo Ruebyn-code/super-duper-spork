@@ -9,7 +9,7 @@ const marketingSite=require('./marketing-site');
 const employmentDocuments=require('./employment-documents');
 const serveHelpMedia=require('./help-media').createMediaServer(path.join(__dirname,'public/help-media'),require('./public/help-media-manifest'));
 const globalSearch=require('./global-search');
-const publicHolidays=require('./australian-public-holidays'),supplierDeliveryDays=require('./supplier-delivery-days'),deliveryCalendar=require('./delivery-calendar'),deliveryPlanning=require('./delivery-planning'),orderFulfilment=require('./order-fulfilment'),deliveryClock=require('./delivery-time');
+const publicHolidays=require('./australian-public-holidays'),supplierDeliveryDays=require('./supplier-delivery-days'),deliveryCalendar=require('./delivery-calendar'),supplierDaysModel=require('./public/supplier-delivery-days-model'),deliveryPlanning=require('./delivery-planning'),orderFulfilment=require('./order-fulfilment'),deliveryClock=require('./delivery-time');
 const prepLabels=require('./prep-labels');
 const persistentShell=require('./persistent-shell');
 const accountInvitations=require('./account-invitations');
@@ -755,6 +755,18 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       if(req.url==='/api/my-email-settings'){if(!session)fail('Sign-in required.',401);if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);if(req.method==='GET')return json(200,deliverySettings.summary(await deliverySettings.deliveryEnvironment(dataDir,session.locationId)));if(req.method==='PUT'){res.setHeader('Allow','GET');fail('Edit store email in location settings.',405);}}
       if(req.url==='/api/delivery-settings'&&req.method==='GET')return json(200,deliverySettings.summary(await deliverySettings.deliveryEnvironment(dataDir,session.locationId)));
       if(req.url==='/api/delivery-settings'&&req.method==='PUT'){try{return json(200,await deliverySettings.save(dataDir,await body(req),session.locationId));}catch(error){fail(error.message);}}
+      // Supplier closed periods (holiday trading), set in the supplier's settings for all stores or chosen stores.
+      const supplierClosures=req.url.match(/^\/api\/suppliers\/([a-zA-Z0-9-]+)\/closures$/);
+      if(supplierClosures){
+        if(req.method!=='PUT'){res.setHeader('Allow','PUT');fail('Unsupported supplier closures action.',405);}
+        if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);
+        if(!can(session,'locations.all'))fail('Access to every location is needed to set supplier closures.',403);
+        const input=await body(req,64000),valid=(await locationStore.list()).filter(record=>record.companyId===session.companyId).map(record=>record.id);
+        let closures;try{closures=supplierDaysModel.normalizeSupplierClosures(input?.closures,valid);}catch(error){fail(error.message);}
+        return json(200,await mutate(c=>{const supplier=c.suppliers.find(s=>s.id===supplierClosures[1]);if(!supplier)fail('Supplier not found.',404);const revision=supplier.closuresRevision||0;if(!Number.isSafeInteger(input?.revision)||input.revision!==revision)fail('These closed periods changed in another tab. Reload and try again.',409);
+          if(JSON.stringify(supplier.closures||[])===JSON.stringify(closures))return{id:supplier.id,closures,revision};
+          supplier.closures=closures;supplier.closuresRevision=revision+1;return{id:supplier.id,closures,revision:supplier.closuresRevision};}));
+      }
       const supplierEdit=req.url.match(/^\/api\/suppliers\/([a-zA-Z0-9-]+)$/);
       if(req.method==='PUT'&&supplierEdit){const input=await body(req);let delivery;try{delivery=validateDelivery(input.delivery);}catch(error){fail(error.message);}return json(200,await mutate(c=>{const supplier=c.suppliers.find(s=>s.id===supplierEdit[1]);if(!supplier)fail('Supplier not found.',404);supplier.delivery=delivery;return supplier;}));}
       if(req.url==='/api/fonts'&&req.method==='GET')return json(200,await readFontLibrary());
@@ -783,7 +795,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         const manualLevels=await manualParStore.read(dataDir,session.locationId||session.id);
         const history=await usageHistory(dataDir),now=deliveryNow(),parLevels=await stockUsage.parLevels(dataDir,session,catalogue.products,{reader:async()=>history,manualLevels,now:new Date(now)});
         let products=catalogue.products.map(p=>({...p,supplier:catalogue.suppliers.find(s=>s.id===p.supplierId)?.name,par:{...parLevels.levels[p.id],...(can(session,'stock.targets')?{calculationSettings:parLevels.calculationSettings[p.id]||targetCalculations.initial()}: {})},ordering:parLevels.suggestions[p.id]}));
-        const deliveryDays=await supplierDeliveryDaysStore.read(session.locationId,session.companyId),planned=await deliveryPlanning.build(dataDir,session,products,deliveryDays.schedules,await locationStore.get(session.locationId),parLevels.levels,parLevels.stockTake,history,{now});products=planned.products;const suppliers=catalogue.suppliers.map(supplier=>({...(can(session,'suppliers.manage')?supplier:{id:supplier.id,name:supplier.name}),deliveryDays:deliveryDays.schedules.find(row=>row.supplierId===supplier.id)?.days||[],deliveryPlan:planned.plans.get(supplier.id)||null}));
+        const deliveryDays=await supplierDeliveryDaysStore.read(session.locationId,session.companyId),planned=await deliveryPlanning.build(dataDir,session,products,supplierDaysModel.withSupplierClosures(deliveryDays.schedules,catalogue.suppliers,session.locationId),await locationStore.get(session.locationId),parLevels.levels,parLevels.stockTake,history,{now});products=planned.products;const suppliers=catalogue.suppliers.map(supplier=>({...(can(session,'suppliers.manage')?supplier:{id:supplier.id,name:supplier.name}),deliveryDays:deliveryDays.schedules.find(row=>row.supplierId===supplier.id)?.days||[],deliveryPlan:planned.plans.get(supplier.id)||null}));
         return json(200,req.url==='/api/menu'?products:{...catalogue,suppliers,products,parWindow:parLevels.window,stockTake:parLevels.stockTake,...(can(session,'stock.targets')?{targetCalculation:await targetCalculations.policy(dataDir,session)}:{})});
       }
       const targetCalculationRoute=req.url.match(/^\/api\/products\/([a-zA-Z0-9-]+)\/target-calculation$/);
@@ -891,7 +903,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         const products=catalogue.products.map(p=>({...p,supplier:catalogue.suppliers.find(s=>s.id===p.supplierId)?.name}));
         let order;try{order=validateOrder(input,products,session.username);}catch(error){fail(error.message);}
         order.createdAt=new Date(deliveryNow()).toISOString();if(requestId)order.id=requestId;order.companyId=session.companyId;order.companyName=session.companyName;order.locationId=session.locationId;order.locationName=session.locationName;order.requestOwnerId=session.id;order.requestFingerprint=fingerprint;order.confirmation={status:'pending',message:'Confirmation email is still processing or unconfirmed. Check the sending service before retrying.'};order.delivery=splitBySupplier(order).map(s=>({supplierId:s.supplierId,supplier:s.supplier,status:'pending',message:'Delivery processing is not yet confirmed.'}));
-        const deliveryConfig=await supplierDeliveryDaysStore.read(session.locationId,session.companyId),deliveryPlans=await deliveryCalendar.plans(dataDir,session,deliveryConfig.schedules,await locationStore.get(session.locationId),{now:deliveryNow()});order.fulfilment=orderFulfilment.initial(order,deliveryPlans);
+        const deliveryConfig=await supplierDeliveryDaysStore.read(session.locationId,session.companyId),deliveryPlans=await deliveryCalendar.plans(dataDir,session,supplierDaysModel.withSupplierClosures(deliveryConfig.schedules,(await readCatalogue()).suppliers,session.locationId),await locationStore.get(session.locationId),{now:deliveryNow()});order.fulfilment=orderFulfilment.initial(order,deliveryPlans);
         order.orderNumber=await orderNumbers.assign(dataDir,order);
         await fs.mkdir(dataDir,{recursive:true});
         const initial=path.join(dataDir,order.id+'.json'),staged=initial+'.'+crypto.randomUUID()+'.tmp';

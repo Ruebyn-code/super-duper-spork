@@ -29,6 +29,15 @@ Open **Edit location → Supplier delivery days**. Set regular weekdays, then op
   - Older writers that omit these fields keep the saved values.
 - **One-off changes** either skip a dated delivery or add an extra delivery date.
   These take priority over regular weekdays and public holiday settings.
+- **Holiday closures (supplier settings)**: Suppliers & stock → Suppliers & delivery → Edit supplier →
+  **Holiday closures** holds a supplier's closed periods for the whole company (`supplier.closures` in the
+  catalogue, ≤30, each `{id, from, to, note?}` plus `allLocations: true` or chosen `locationIds`, ≤92 days),
+  saved by **Save closures** through `PUT /api/suppliers/:id/closures` (`suppliers.manage` + `locations.all`, CSRF,
+  `revision` → 409; stores must belong to the company, archived ones stay selected). Each store's schedules
+  receive the closures that apply to it (`supplierDeliveryDays.withSupplierClosures`, also for suppliers with no
+  schedule at that store) before delivery estimates, recommendations and the Ordering warnings are worked out,
+  so only the chosen stores are warned. The store settings popup no longer adds closed periods: it points to
+  the supplier settings and keeps any it saved earlier (still applied and removable).
 - **Closed periods** (`closures` [{from, to, note?}], ≤20 per supplier, each ≤92 days,
   no overlaps, notes ≤80 characters) record a supplier shutdown such as a Christmas
   break. No regular or holiday-moved deliveries fall inside one (an explicit one-off
