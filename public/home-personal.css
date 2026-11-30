@@ -172,3 +172,19 @@ html:root body .home-page .home-section-quick-links .home-action.home-quick-add-
 #home-personal .home-personal-list{max-height:150px;overflow-y:auto;overscroll-behavior-y:contain}
 }
 @media screen and (max-width:1100px){#home-personal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Side panels: square, edge-to-edge panels that read as part of the page frame rather than floating cards.
+   Desktop pins them flush to the left/right edges and full height; smaller screens keep them full width. Display only. */
+@media screen{
+ html body .home-page .home-dashboard-layout>#home-personal,html body .home-page .home-dashboard-layout>#home-side-right{border-radius:0}
+}
+@media screen and (min-width:1101px){
+ html.embedded-page body main.home-page{padding:0}
+ html.embedded-page body .home-page .home-dashboard-layout{gap:0}
+ html.embedded-page body .home-page .home-dashboard-content{padding:12px 16px 24px}
+ html body .home-page .home-dashboard-layout>#home-personal{top:0;border:0;border-right:1px solid color-mix(in srgb,var(--primary) 30%,var(--theme-line,#dce5ed));box-shadow:4px 0 14px -8px color-mix(in srgb,var(--theme-text,#182b3a) 30%,transparent);padding:16px 14px}
+ html body .home-page .home-dashboard-layout>#home-side-right{border:0;border-left:1px solid color-mix(in srgb,var(--primary) 30%,var(--theme-line,#dce5ed));box-shadow:-4px 0 14px -8px color-mix(in srgb,var(--theme-text,#182b3a) 30%,transparent);background:color-mix(in srgb,var(--primary) 8%,var(--theme-surface,#fff));padding:16px 12px 84px}
+}
+@media screen and (max-width:1100px){
+ html body .home-page .home-dashboard-layout>#home-personal{margin-inline:-12px;width:calc(100% + 24px);border-inline:0}
+}
+@media (forced-colors:active){html body .home-page .home-dashboard-layout>:is(#home-personal,#home-side-right){border:1px solid CanvasText}}

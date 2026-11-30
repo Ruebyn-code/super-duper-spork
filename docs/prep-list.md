@@ -22,7 +22,7 @@ When an item has a label template and the person can print labels (`prep.print`)
 
 ## Home, kiosk and reporting
 
-- **Home**: a **Today's prep** card at the top of the right-hand column (`public/home-prep.js`, `GET /api/home-prep`, Home viewing plus `prep.view`) shows progress, items still to do first, explicit tick buttons and Labels links for finished linked items. Reading never writes.
+- **Home**: the Today's prep card was removed from Home on request. `public/home-prep.js` and the read-only `GET /api/home-prep` (Home viewing plus `prep.view`) remain but are not loaded by Home; tick from the Prep list or a checklist Prep list step.
 - **Kiosk**: staff signed in on a paired kiosk use the same prep list and Home card with their own permissions; ticks record the signed-in person.
 - **Staff activity**: Reporting → Team → Staff activity includes a **Prep list** source (“Prepped …” with amount and station), under `prep.view` and `reporting.view`.
 
@@ -54,7 +54,7 @@ Manage items → Copy to other stores (`POST /api/prep-list/copy` `{requestId, i
 
 ## Home and kiosks
 
-Home's Today's prep card ticks items and the per-unit boxes (`/api/prep-list/tick` and `/api/prep-list/part`, same revisions). `GET /api/home-prep` rows include `parts` (index/size/done). Paired kiosks use the same Home card.
+The Prep list and checklist Prep list steps tick items and the per-unit boxes (`/api/prep-list/tick` and `/api/prep-list/part`, same revisions). `GET /api/home-prep` rows still include `parts` (index/size/done).
 
 ## Reporting → Checklists → Prep list
 

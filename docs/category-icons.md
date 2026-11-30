@@ -17,7 +17,7 @@ Unless noted, an omitted `icon` keeps the saved one (older writers) and `null` r
 | Knowledge centre categories | category `icon` | Manage categories | category side bar, picture-less article cards |
 | Prep & labels categories | company `categoryIcons` map (`PUT /api/prep-labels/category-icon`) | label editor, Choose icon | side bar, card category pills |
 | Stock count groups | `countGroups[].icon` (`PUT /api/products/count-groups`) | Stock count → Edit groups | count and saved-count group headings |
-| Prep stations | per-location `stationIcons` map (`PUT /api/prep-list/station-icon`, `prep.manage`, revision-checked) | square button in each station heading | station chips and headings, Home Today's prep card |
+| Prep stations | per-location `stationIcons` map (`PUT /api/prep-list/station-icon`, `prep.manage`, revision-checked) | square button in each station heading | station chips and headings |
 | Checklists | template `icon`, frozen into run snapshots | builder, button in front of the name | Active cards, builder library, History |
 | Courses | draft `icon`, frozen into published versions | Course settings | course library cards, My learning |
 | Training checklists | template `icon` | training checklist builder | training checklist library |

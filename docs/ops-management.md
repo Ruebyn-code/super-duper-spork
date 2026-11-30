@@ -368,8 +368,8 @@ that station's items, and blank means every item.
 
 - In the run reader the step lists that day's prep items for the run's location and Melbourne work date (amount still
   to make, unit and station) with a tick box each. Ticks save straight to the prep list through the normal
-  `POST /api/prep-list/tick` endpoint (revision-checked, today only, `prep.view`), so the Prep list, Home's Today's prep
-  card and the checklist always agree.
+  `POST /api/prep-list/tick` endpoint (revision-checked, today only, `prep.view`), so the Prep list
+  and the checklist always agree.
 - The step's answer is `'done'` once every shown item is ticked. When the answer changes to done, the server checks
   the prep list for that location, date and station (`prepDone` → `prepListStore.allDone`) and rejects it (409) until
   they are all ticked; a day with no items for the step has nothing to tick.
