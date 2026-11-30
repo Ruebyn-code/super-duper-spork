@@ -69,6 +69,33 @@ window.createOpsStepFields=({ui,data,field,input,choices,onChange,upload,status,
    inspect=()=>mode==='typed'?name.value.trim()||null:assetId?{name:name.value,assetId}:ink?{name:name.value,drawn:true}:null;
    read=async()=>{if(mode==='typed')return name.value.trim()||null;if(pen)throw Error('Finish drawing your signature to save automatically.');if((ink||assetId)&&!name.value.trim())throw Error('Add the signer name to save the signature.');if(!ink&&!assetId){if(name.value.trim())throw Error('Draw or clear the signature to save automatically.');return null;}const signer=name.value;if(ink){const version=inkVersion,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Unable to save the signature.');const asset=await upload(step.id,new File([blob],'signature.png',{type:'image/png'}));run.resources||={};run.resources[asset.id]=asset;if(version===inkVersion&&mode==='drawn'){assetId=asset.id;ink=false;display();}return{name:signer,assetId:asset.id};}return{name:signer,assetId};};
   }
+  // Prep list (Prep & labels → Prep list): the store's prep items for the run's date (optionally one station) with a tick
+  // box each. Ticks save straight to the prep list (the same records as the Prep list page); the step's answer becomes
+  // "done" once every shown item is ticked off, which the server checks again. Previews only describe it.
+  if(step.type==='prep-list'){
+   const box=el('div','ops-prep-items'),note=el('p','ops-help'),label=key=>window.interfaceLabel?interfaceLabel(key):key;host.append(box);
+   const amount=value=>Number(value).toLocaleString('en-AU',{maximumFractionDigits:3}),station=String(step.prepStation||'').trim().toLocaleLowerCase();
+   let rows=null,prep=null,session=null;const live=Boolean(run?.id&&run?.locationId&&run?.workDate);
+   inspect=()=>rows===null?(answer??null):rows.every(row=>row.done)?'done':null;read=()=>inspect();
+   if(!live){box.append(ui('p','When this checklist runs, the store’s prep list for that day shows here with a tick box for each item.','ops-help'));}
+   else{
+    async function call(route,method='GET',body){session??=await window.appAccess?.initialSession?.().catch(()=>null);const response=await fetch('/api/prep-list'+route,{method,cache:'no-store',headers:{'Content-Type':'application/json','X-Location-Id':run.locationId,'X-CSRF-Token':session?.csrf||''},body:body===undefined?undefined:JSON.stringify(body)});const value=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(value.error||label('Unable to load the prep list.')),{status:response.status});return value;}
+    function draw(){
+     const focused=document.activeElement?.dataset?.prepKey;
+     box.replaceChildren(...rows.map(row=>{const line=el('label','ops-prep-item'+(row.done?' is-done':'')),tick=input('checkbox'),name=data('span',row.name,'ops-prep-name'),detail=[];
+      const todo=row.toPrep??row.amount;if(todo!==null&&todo!==undefined)detail.push(amount(todo)+(row.unit?' '+row.unit:''));if(row.station&&!station)detail.push(row.station);
+      tick.checked=row.done;tick.disabled=readonly||!prep.canTick;tick.dataset.prepKey=row.id;tick.setAttribute('aria-label',row.name);
+      tick.onchange=async()=>{tick.disabled=true;note.textContent=label('Saving…');try{await call('/tick','POST',{date:prep.date,itemId:row.id,done:tick.checked,revision:row.tickRevision});note.textContent=label('Saved.');}catch(error){note.textContent=error.message;}await load();};
+      line.append(tick,name,data('span',detail.join(' · '),'ops-prep-detail'));return line;}));
+     if(!rows.length)box.append(ui('p',station?'No prep items for this station on this day.':'No prep items on this day.','ops-help'));
+     if(!prep.canTick&&!readonly)box.append(ui('p','Prep items can only be ticked off on the day.','ops-help'));
+     box.append(note);
+     if(focused){const again=box.querySelector('[data-prep-key="'+focused+'"]');if(again&&!again.disabled)again.focus({preventScroll:true});}
+    }
+    async function load(){try{prep=await call('?date='+encodeURIComponent(run.workDate));rows=prep.rows.filter(row=>!row.removed&&(!station||String(row.station||'').trim().toLocaleLowerCase()===station));draw();if(!readonly)onChange();}catch(error){box.replaceChildren(data('p',error.message,'ops-help'));}}
+    box.append(ui('p','Loading prep list…','ops-help'));load();
+   }
+  }
   // Meat rods (Prep list → Meat rods): the store's meats for the run's date with boxes for what each rod came to and/or the
   // leftover at close. Amounts save straight to the meat rods records (the same ones as the Prep list); the step's answer
   // becomes "done" once every amount it asks for is entered, which the server checks again. Previews only describe it.

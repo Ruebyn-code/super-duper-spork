@@ -1,5 +1,5 @@
 (function(root){
- const kinds={check:'Checkbox',media:'Photo / video',file:'File submission',text:'Short text',textarea:'Long text',number:'Number entry',selection:'Selection',signature:'Signature',datetime:'Date and time',section:'Section','timed-section':'Timed section',instruction:'Instruction','yes-no-na':'Yes / No / N/A',buttons:'Buttons',checklist:'Checklist','meat-rods':'Meat rods'};
+ const kinds={check:'Checkbox',media:'Photo / video',file:'File submission',text:'Short text',textarea:'Long text',number:'Number entry',selection:'Selection',signature:'Signature',datetime:'Date and time',section:'Section','timed-section':'Timed section',instruction:'Instruction','yes-no-na':'Yes / No / N/A',buttons:'Buttons',checklist:'Checklist','meat-rods':'Meat rods','prep-list':'Prep list'};
  const formats={integer:'Whole number',decimal:'Decimal',currency:'Currency',percentage:'Percentage',temperature:'Temperature',weight:'Weight',volume:'Volume',length:'Length',duration:'Duration',custom:'Custom unit'};
  const units={temperature:['°C','°F'],weight:['kg','g','mg','lb','oz'],volume:['L','mL','gal'],length:['m','cm','mm','km','ft','in'],duration:['minutes','hours','seconds']};
  // Button steps: ready-made custom Selection steps answered by tapping one button. `buttons` is the saved style id;
@@ -53,7 +53,7 @@
   if(step.type==='multiple')return Array.isArray(value)&&value.length>0&&new Set(value).size===value.length&&value.every(item=>step.options.includes(item));
   if(step.type==='buttons')return typeof value==='string'&&(step.options||[]).includes(value);
   // Meat rods are recorded in Prep list → Meat rods; the step's answer only says they were all entered (checked by the server).
-  if(step.type==='meat-rods')return value==='done';
+  if(step.type==='meat-rods'||step.type==='prep-list')return value==='done';
   if(step.type==='selection')return step.multiple?Array.isArray(value)&&value.length>0&&new Set(value).size===value.length&&value.every(nonempty):nonempty(value);
   if(step.type==='photo')return nonempty(value);
   if(['media','file'].includes(step.type))return Array.isArray(value)&&value.length>0&&value.length<=(step.maxFiles??1)&&new Set(value).size===value.length&&value.every(nonempty);

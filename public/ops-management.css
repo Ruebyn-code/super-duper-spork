@@ -941,3 +941,10 @@ html.ops-settings-open,html.ops-settings-open body{overflow:hidden}
 .ops-meat-entry input{width:100%;margin:0;padding:6px 8px;text-align:right}
 .ops-meat-unit{font-weight:400;color:var(--theme-muted,#5b6b78)}
 @media(max-width:720px){.ops-meat-entry input{min-height:40px;font-size:16px}}
+/* Prep list checklist step (public/ops-step-fields.js): one tickable row per prep item. */
+.ops-prep-items{display:flex;flex-direction:column;gap:6px;width:100%}
+.ops-prep-item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:0;padding:7px 10px;border:1px solid var(--theme-line,#dce5ed);border-radius:10px;background:var(--theme-surface,#fff);font-size:13px;font-weight:600;cursor:pointer}
+.ops-prep-item input{width:20px;height:20px;margin:0}
+.ops-prep-item.is-done .ops-prep-name{text-decoration:line-through;color:var(--theme-muted,#5b6b78)}
+.ops-prep-detail{font-size:12px;font-weight:400;color:var(--theme-muted,#5b6b78);white-space:nowrap}
+@media(max-width:720px){.ops-prep-item{padding:10px}.ops-prep-item input{width:24px;height:24px}}

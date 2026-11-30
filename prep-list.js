@@ -243,8 +243,10 @@ function createStore(dir,{now=Date.now,templates=async()=>[],projection=async()=
   for(let date=from<shift(to,-92)?shift(to,-92):from;date<=to;date=shift(date,1)){const record=await readJson(dayFile(actor,date),null);for(const tick of Object.values(record?.ticks||{}))if(tick.done&&tick.doneAt)events.push({at:tick.doneAt,userId:tick.doneBy?.id||null,userName:tick.doneBy?.name||'',type:'prep-done',title:'Prepped '+tick.snapshot.name,detail:[tick.snapshot.amount===null||tick.snapshot.amount===undefined?'':tick.snapshot.amount+(tick.snapshot.unit?' '+tick.snapshot.unit:''),tick.snapshot.station].filter(Boolean).join(' · ')});}
   return events;
  }
+ // For checklist Prep list steps: is every prep item on this date's list (optionally one station) ticked off? Read-only.
+ async function allDone(actor,date,station=''){const key=String(station||'').trim().toLocaleLowerCase();return(await list(actor,{date})).rows.filter(row=>!row.removed&&(!key||String(row.station||'').trim().toLocaleLowerCase()===key)).every(row=>row.done);}
  const meat=require('./prep-meat').create({folder,need,mutate,readJson,today,now,projection,person});
- return{list,create,update,remove,copy,tick,tickPart,setOnHand,setStationIcon,summary,activity,report,meat};
+ return{list,create,update,remove,copy,tick,tickPart,setOnHand,setStationIcon,summary,activity,report,meat,allDone};
 }
 async function route({req,url,params,session,store,body,json}){
  if(url!=='/api/prep-list'&&!url.startsWith('/api/prep-list/')&&url!=='/api/home-prep')return false;

@@ -510,3 +510,12 @@ test('a Meat rods step is done only once the store’s meat rods for the run dat
  assert.equal((await app.request(app.office,'/api/prep-list/meat/rod','POST',{date:'2026-10-19',itemId:lamb.data.id,rod:'morning',quantity:12.5,revision:0})).status,200);
  const done=await save(run.revision,{[meatStep.id]:'done'},true);assert.equal(done.status,200,JSON.stringify(done.data));assert.equal(done.data.status,'completed');assert.equal(done.data.answers[meatStep.id],'done');
 }finally{await app.close();}});
+test('a Prep list step is done only once that day’s prep items (optionally one station) are ticked off',async()=>{const app=await fixture();try{
+ const prepStep=app.step('prep-list',{title:'Grill prep',prepStation:'Grill'}),created=await app.template({steps:[prepStep]});assert.equal(created.status,201,JSON.stringify(created.data));assert.equal(created.data.steps[0].prepStation,'Grill');
+ const item=extra=>({requestId:crypto.randomUUID(),amount:2,unit:'kg',days:[1,2,3,4,5,6,7],labelTemplateId:null,notes:'',active:true,...extra});
+ const grill=(await app.request(app.office,'/api/prep-list/items','POST',item({name:'Onions',station:'Grill'}))).data;await app.request(app.office,'/api/prep-list/items','POST',item({name:'Tzatziki',station:'Cold'}));
+ const run=(await app.start(created.data.id,app.first,app.office)).data,save=(answers,complete=false)=>app.api(app.office,'/runs/'+run.id,'PUT',{revision:run.revision,complete,answers});
+ assert.equal((await save({[prepStep.id]:'done'})).status,409,'not done before the Grill items are ticked');
+ assert.equal((await app.request(app.office,'/api/prep-list/tick','POST',{date:'2026-10-19',itemId:grill.id,done:true,revision:0})).status,200);
+ const done=await save({[prepStep.id]:'done'},true);assert.equal(done.status,200,JSON.stringify(done.data));assert.equal(done.data.status,'completed','the Cold station item does not hold up a Grill step');
+}finally{await app.close();}});

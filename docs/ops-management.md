@@ -359,3 +359,18 @@ the default), `morning`, `afternoon` or `leftover`; other values are rejected.
   checks the meat rods records for that location and date (`meatRecorded` → `prepListStore.meat.recorded`) and
   rejects it (409) until they are all entered; a store with no meats has nothing to record.
 - Builder previews only describe the step; previews never load or save meat rods. Training checklists don't offer it.
+
+## Prep list step
+
+Add step → **Prep → Prep list** puts the store's prep list (Prep & labels → Prep list) into a checklist. The step
+saves `{type:'prep-list', prepStation?}`; an optional station (≤60 characters, matched case-insensitively) limits it to
+that station's items, and blank means every item.
+
+- In the run reader the step lists that day's prep items for the run's location and Melbourne work date (amount still
+  to make, unit and station) with a tick box each. Ticks save straight to the prep list through the normal
+  `POST /api/prep-list/tick` endpoint (revision-checked, today only, `prep.view`), so the Prep list, Home's Today's prep
+  card and the checklist always agree.
+- The step's answer is `'done'` once every shown item is ticked. When the answer changes to done, the server checks
+  the prep list for that location, date and station (`prepDone` → `prepListStore.allDone`) and rejects it (409) until
+  they are all ticked; a day with no items for the step has nothing to tick.
+- Builder previews only describe the step; previews never load or tick prep items. Training checklists don't offer it.
