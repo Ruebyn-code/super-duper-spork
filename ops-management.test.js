@@ -498,3 +498,15 @@ test('checklists keep an optional allowlisted icon, frozen into runs, tasks and 
  const removed=await app.api(app.office,'/templates/'+template.id,'PUT',{...kept.data,icon:null});assert.equal(removed.status,200);assert.equal(removed.data.icon??null,null);
  assert.equal((await app.api(app.member,'/runs/'+run.id)).data.snapshot.icon,'broom','started runs keep the icon they began with');
 }finally{await app.close();}});
+test('a Meat rods step is done only once the store’s meat rods for the run date are entered in Prep list',async()=>{const app=await fixture();try{
+ assert.equal((await app.template({steps:[app.step('meat-rods',{meatPart:'evening'})]})).status,400,'only known parts can be chosen');
+ const meatStep=app.step('meat-rods',{title:'Meat rods',meatPart:'morning'}),created=await app.template({steps:[meatStep]});assert.equal(created.status,201,JSON.stringify(created.data));
+ assert.equal(created.data.steps[0].meatPart,'morning');
+ const lamb=await app.request(app.office,'/api/prep-list/meat/items','POST',{requestId:crypto.randomUUID(),name:'Lamb gyros',basis:'sales',amount:1,salesPer:150});assert.equal(lamb.status,201,JSON.stringify(lamb.data));
+ const run=(await app.start(created.data.id,app.first,app.office)).data;assert.equal(run.workDate,'2026-10-19');
+ const save=(revision,answers,complete=false)=>app.api(app.office,'/runs/'+run.id,'PUT',{revision,complete,answers});
+ const early=await save(run.revision,{[meatStep.id]:'done'});assert.equal(early.status,409,'the step cannot be marked done before the rods are entered');
+ assert.equal((await save(run.revision,{[meatStep.id]:'yes'})).status,400);
+ assert.equal((await app.request(app.office,'/api/prep-list/meat/rod','POST',{date:'2026-10-19',itemId:lamb.data.id,rod:'morning',quantity:12.5,revision:0})).status,200);
+ const done=await save(run.revision,{[meatStep.id]:'done'},true);assert.equal(done.status,200,JSON.stringify(done.data));assert.equal(done.data.status,'completed');assert.equal(done.data.answers[meatStep.id],'done');
+}finally{await app.close();}});

@@ -932,3 +932,12 @@ html.ops-settings-open,html.ops-settings-open body{overflow:hidden}
 /* Checklist icon picker beside the checklist name (builder) — display only. */
 .ops-title-row{display:flex;align-items:center;gap:6px}.ops-title-row>input{flex:1;min-width:0}
 .ops-card > h3 .feature-icon{margin-right:.35em}
+/* Meat rods checklist step (public/ops-step-fields.js): one small card per meat with its entry boxes. */
+.ops-meat-rods{display:flex;flex-direction:column;gap:8px;width:100%}
+.ops-meat-card{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--theme-line,#dce5ed);border-radius:10px;background:var(--theme-surface,#fff)}
+.ops-meat-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ops-meat-total{font-size:12px;font-weight:700;color:var(--theme-primary-text,var(--primary))}
+.ops-meat-entry{display:grid;grid-template-columns:1fr 92px auto;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:600}
+.ops-meat-entry input{width:100%;margin:0;padding:6px 8px;text-align:right}
+.ops-meat-unit{font-weight:400;color:var(--theme-muted,#5b6b78)}
+@media(max-width:720px){.ops-meat-entry input{min-height:40px;font-size:16px}}

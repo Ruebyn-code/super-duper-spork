@@ -344,3 +344,18 @@ The fixed start and end times stay on the step as the fallback (shown as **No tr
 Each store therefore gets its own window, and changing a location's trading hours later never rewrites runs already started. Upcoming previews use the same resolution.
 
 In the builder, the section title field and the phone preview show the actual times the section will have today at the selected store (for example "10:00 am – 9:30 pm"), with the rule and store name in the hover hint, or "(no trading hours today)" when the fallback times apply. The saved step keeps the rule as its title; each store gets its own times when work starts.
+
+## Meat rods step
+
+Add step → **Prep → Meat rods** puts the store's meat rods (Prep & labels → Prep list → Meat rods) into a checklist.
+The step saves `{type:'meat-rods', meatPart}` where `meatPart` is `all` (morning rod, afternoon rod and leftover —
+the default), `morning`, `afternoon` or `leftover`; other values are rejected.
+
+- In the run reader the step shows each active meat for the run's location and Melbourne work date with its plan and
+  a box for each amount the step asks for. Amounts save straight to the meat rods records through the normal
+  `POST /api/prep-list/meat/rod|leftover` endpoints (revision-checked, today or yesterday only, `prep.view`), so the
+  Prep list and the checklist always show the same figures.
+- The step's answer is `'done'` once every asked-for amount is entered. When the answer changes to done, the server
+  checks the meat rods records for that location and date (`meatRecorded` → `prepListStore.meat.recorded`) and
+  rejects it (409) until they are all entered; a store with no meats has nothing to record.
+- Builder previews only describe the step; previews never load or save meat rods. Training checklists don't offer it.

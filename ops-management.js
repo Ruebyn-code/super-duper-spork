@@ -70,6 +70,8 @@ function normalize(input){
    if(!Number.isInteger(result.maxFiles)||result.maxFiles<1||result.maxFiles>10)fail('Allow between 1 and 10 files.');
    if(step.type==='media'){result.mediaKind=step.mediaKind||'both';if(!['both','photo','video'].includes(result.mediaKind))fail('Choose photos, videos or both.');}
   }
+  // Meat rods steps record the store's meat rods (Prep list) for the run's date: all of them, or one part.
+  if(step.type==='meat-rods'){result.meatPart=step.meatPart||'all';if(!Object.hasOwn(stepModel.meatParts,result.meatPart))fail('Choose what the meat rods step records.');}
   if(step.type==='datetime'){result.dateMode=step.dateMode||'datetime';if(!['date','time','datetime'].includes(result.dateMode))fail('Choose a date and time format.');}
   if(step.type==='signature'&&step.signatureMode!==undefined){result.signatureMode=step.signatureMode;if(!['typed','drawn','either'].includes(result.signatureMode))fail('Choose a signature format.');}
   // Optional step audiences: only these locations / permission levels see the step; omitted means everyone.
@@ -158,7 +160,7 @@ function upgrade(state){
  if(!state.plannersVersion){for(const item of state.templates)if(item.locationIds?.length&&!state.planners.some(plan=>plan.id===item.id))state.planners.push({id:item.id,legacy:true,templateId:item.id,title:item.title,companyId:item.companyId,locationIds:[...item.locationIds],active:item.active,schedule:structuredClone(item.schedule),dueTime:null,reminderMinutes:0,priority:'normal',instructions:'',revision:1,requestId:'migrated:'+item.id,createdAt:item.createdAt,createdById:item.createdById,createdBy:item.createdBy,updatedAt:item.updatedAt,updatedBy:item.updatedBy});state.plannersVersion=1;}
  return state;
 }
-function createStore(dir,{locations,people=async()=>[],roleLevels=async()=>require('./permissions').defaults,now=Date.now}={}){
+function createStore(dir,{locations,people=async()=>[],roleLevels=async()=>require('./permissions').defaults,now=Date.now,meatRecorded=null}={}){
  const file=path.join(dir,'ops-management.json'),media=files.createStore(path.join(dir,'ops-management')),stamp=()=>new Date(now()).toISOString(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now()));
  async function read(){try{return upgrade(JSON.parse(await fs.readFile(file,'utf8')));}catch(error){if(error.code!=='ENOENT')throw error;return{templates:[],planners:[],plannersVersion:1,runs:[],assets:[]};}}
  function mutate(change){const task=(queues.get(file)||Promise.resolve()).then(async()=>{const state=await read(),result=await change(state);await fs.mkdir(dir,{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';try{await fs.writeFile(temp,JSON.stringify(state),{mode:0o600});await fs.rename(temp,file);}finally{await fs.rm(temp,{force:true});}return result;});queues.set(file,task.catch(()=>{}));return task;}
@@ -401,6 +403,8 @@ function createStore(dir,{locations,people=async()=>[],roleLevels=async()=>requi
    if(step.type==='number'&&!stepModel.validNumber(step,value))fail('Enter a number matching the format and limits for '+step.title+'.');
    if(step.type==='yes-no-na'&&!['yes','no','na'].includes(value))fail('Choose Yes, No or N/A for '+step.title+'.');
    if(step.type==='buttons'&&(typeof value!=='string'||!(step.options||[]).includes(value)))fail('Choose one of the buttons for '+step.title+'.');
+   // A meat rods step is done only once the store's meat rods for the run's date are actually recorded (checked when it changes).
+   if(step.type==='meat-rods'){if(value!=='done')fail('Record the meat rods for '+step.title+'.');if(run.answers[step.id]!=='done'){if(!meatRecorded||!await meatRecorded(actor,run.locationId,run.workDate||today(),step.meatPart||'all'))fail('Enter every meat rod amount for '+step.title+' first.',409);}}
    if(step.type==='yesno'&&!['yes','no'].includes(value)||step.type==='choice'&&!step.options.includes(value))fail('Choose an answer for '+step.title+'.');
    if(step.type==='multiple'&&(!Array.isArray(value)||value.length>100||new Set(value).size!==value.length||value.some(item=>!step.options.includes(item))))fail('Choose valid answers for '+step.title+'.');
    if(step.type==='selection'){

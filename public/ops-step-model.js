@@ -1,5 +1,5 @@
 (function(root){
- const kinds={check:'Checkbox',media:'Photo / video',file:'File submission',text:'Short text',textarea:'Long text',number:'Number entry',selection:'Selection',signature:'Signature',datetime:'Date and time',section:'Section','timed-section':'Timed section',instruction:'Instruction','yes-no-na':'Yes / No / N/A',buttons:'Buttons',checklist:'Checklist'};
+ const kinds={check:'Checkbox',media:'Photo / video',file:'File submission',text:'Short text',textarea:'Long text',number:'Number entry',selection:'Selection',signature:'Signature',datetime:'Date and time',section:'Section','timed-section':'Timed section',instruction:'Instruction','yes-no-na':'Yes / No / N/A',buttons:'Buttons',checklist:'Checklist','meat-rods':'Meat rods'};
  const formats={integer:'Whole number',decimal:'Decimal',currency:'Currency',percentage:'Percentage',temperature:'Temperature',weight:'Weight',volume:'Volume',length:'Length',duration:'Duration',custom:'Custom unit'};
  const units={temperature:['°C','°F'],weight:['kg','g','mg','lb','oz'],volume:['L','mL','gal'],length:['m','cm','mm','km','ft','in'],duration:['minutes','hours','seconds']};
  // Button steps: ready-made custom Selection steps answered by tapping one button. `buttons` is the saved style id;
@@ -21,6 +21,8 @@
  // Button steps are their own `buttons` type (one preset per type choice); a plain custom single Selection may also show as generic buttons.
  const buttonStyle=step=>step?.type==='buttons'&&Object.hasOwn(buttonSets,step.buttons||'')&&step.buttons!=='buttons'?step.buttons:step?.type==='selection'&&(step.source||'custom')==='custom'&&!step.multiple&&Object.hasOwn(buttonSets,step.buttons||'')?step.buttons:'';
  const buttonTypeName=step=>step?.type==='buttons'&&Object.hasOwn(buttonSets,step.buttons||'')?buttonSets[step.buttons].label:'';
+ // Meat rods steps: which entries the step asks for.
+ const meatParts={all:'Morning rod, afternoon rod and leftover',morning:'Morning rod',afternoon:'Afternoon rod',leftover:'Leftover at close'};
  const isSection=step=>['section','timed-section'].includes(step.type);
  const responseStep=step=>step.type!=='instruction'&&step.type!=='checklist'&&!isSection(step);
  const isEmbed=step=>step?.type==='checklist';
@@ -50,6 +52,8 @@
   if(step.type==='choice')return step.options.includes(value);
   if(step.type==='multiple')return Array.isArray(value)&&value.length>0&&new Set(value).size===value.length&&value.every(item=>step.options.includes(item));
   if(step.type==='buttons')return typeof value==='string'&&(step.options||[]).includes(value);
+  // Meat rods are recorded in Prep list → Meat rods; the step's answer only says they were all entered (checked by the server).
+  if(step.type==='meat-rods')return value==='done';
   if(step.type==='selection')return step.multiple?Array.isArray(value)&&value.length>0&&new Set(value).size===value.length&&value.every(nonempty):nonempty(value);
   if(step.type==='photo')return nonempty(value);
   if(['media','file'].includes(step.type))return Array.isArray(value)&&value.length>0&&value.length<=(step.maxFiles??1)&&new Set(value).size===value.length&&value.every(nonempty);
@@ -63,5 +67,5 @@
  // Moving a section carries its following steps up to the next section.
  function movingIds(steps,id){const index=steps.findIndex(step=>step.id===id);if(index<0)return[];let end=index+1;if(isSection(steps[index]))while(end<steps.length&&!isSection(steps[end]))end++;return steps.slice(index,end).map(step=>step.id);}
  function move(steps,id,beforeId){const ids=new Set(movingIds(steps,id));if(!ids.size||ids.has(beforeId))return steps;const moving=steps.filter(step=>ids.has(step.id)),remaining=steps.filter(step=>!ids.has(step.id)),at=beforeId===null?remaining.length:remaining.findIndex(step=>step.id===beforeId);if(at<0)return steps;return[...remaining.slice(0,at),...moving,...remaining.slice(at)];}
- const api={kinds,buttonSets,buttonStyle,buttonTypeName,formats,units,isSection,responseStep,isEmbed,embedId,expand,editable,decimals,validNumber,formatNumber,assetIds,answered,allAnswered,movingIds,move};if(typeof module==='object'&&module.exports)module.exports=api;else root.opsStepModel=api;
+ const api={kinds,meatParts,buttonSets,buttonStyle,buttonTypeName,formats,units,isSection,responseStep,isEmbed,embedId,expand,editable,decimals,validNumber,formatNumber,assetIds,answered,allAnswered,movingIds,move};if(typeof module==='object'&&module.exports)module.exports=api;else root.opsStepModel=api;
 })(globalThis);

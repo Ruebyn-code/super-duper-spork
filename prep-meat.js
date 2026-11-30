@@ -174,7 +174,14 @@ function create({folder,need,mutate,readJson,today,now,projection,person}){
    if(input.revision!==revision)fail('The meat budget changed since you opened it. Reload and try again.',409);
    state.settings={percent,revision:revision+1,updatedAt:new Date(now()).toISOString(),updatedBy:person(actor)};return{changed:true,value:{meatPercent:percent,settingsRevision:revision+1}};});
  }
- return{list,create,update,remove,setRod,setLeftover,setSettings};
+ // For checklist Meat rods steps: are the store's meat rods for this date all entered? part is all/morning/afternoon/leftover.
+ // Every active meat needs its made amount(s) and/or leftover; a store with no meats has nothing to record. Read-only.
+ async function recorded(actor,date,part='all'){
+  const rows=(await list(actor,{date})).rows.filter(row=>!row.removed);
+  const need={all:['morning','afternoon','leftover'],morning:['morning'],afternoon:['afternoon'],leftover:['leftover']}[part];if(!need)return false;
+  return rows.every(row=>need.every(key=>key==='leftover'?row.leftover.quantity!==null:row[key].made!==null));
+ }
+ return{list,create,update,remove,setRod,setLeftover,setSettings,recorded};
 }
 async function route({req,url,params,session,store,body,json}){
  if(url==='/api/prep-list/meat'&&req.method==='GET'){json(200,await store.meat.list(session,{date:params.get('date')||undefined}));return true;}

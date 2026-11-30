@@ -69,6 +69,43 @@ window.createOpsStepFields=({ui,data,field,input,choices,onChange,upload,status,
    inspect=()=>mode==='typed'?name.value.trim()||null:assetId?{name:name.value,assetId}:ink?{name:name.value,drawn:true}:null;
    read=async()=>{if(mode==='typed')return name.value.trim()||null;if(pen)throw Error('Finish drawing your signature to save automatically.');if((ink||assetId)&&!name.value.trim())throw Error('Add the signer name to save the signature.');if(!ink&&!assetId){if(name.value.trim())throw Error('Draw or clear the signature to save automatically.');return null;}const signer=name.value;if(ink){const version=inkVersion,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Unable to save the signature.');const asset=await upload(step.id,new File([blob],'signature.png',{type:'image/png'}));run.resources||={};run.resources[asset.id]=asset;if(version===inkVersion&&mode==='drawn'){assetId=asset.id;ink=false;display();}return{name:signer,assetId:asset.id};}return{name:signer,assetId};};
   }
+  // Meat rods (Prep list → Meat rods): the store's meats for the run's date with boxes for what each rod came to and/or the
+  // leftover at close. Amounts save straight to the meat rods records (the same ones as the Prep list); the step's answer
+  // becomes "done" once every amount it asks for is entered, which the server checks again. Previews only describe it.
+  if(step.type==='meat-rods'){
+   const keys={all:['morning','afternoon','leftover'],morning:['morning'],afternoon:['afternoon'],leftover:['leftover']}[step.meatPart||'all']||['morning','afternoon','leftover'];
+   const box=el('div','ops-meat-rods'),note=el('p','ops-help'),label=key=>window.interfaceLabel?interfaceLabel(key):key;host.append(box);
+   const amount=value=>Number(value).toLocaleString('en-AU',{maximumFractionDigits:3});
+   let rows=null,meat=null,session=null;const live=Boolean(run?.id&&run?.locationId&&run?.workDate);
+   const complete=()=>Array.isArray(rows)&&rows.every(row=>keys.every(key=>key==='leftover'?row.leftover.quantity!==null:row[key].made!==null));
+   inspect=()=>rows===null?(answer??null):complete()?'done':null;read=()=>inspect();
+   if(!live){box.append(ui('p','When this checklist runs, the store’s meat rods for that day show here with a box for each amount to enter.','ops-help'));}
+   else{
+    async function call(route,method='GET',body){session??=await window.appAccess?.initialSession?.().catch(()=>null);const response=await fetch('/api/prep-list/meat'+route,{method,cache:'no-store',headers:{'Content-Type':'application/json','X-Location-Id':run.locationId,'X-CSRF-Token':session?.csrf||''},body:body===undefined?undefined:JSON.stringify(body)});const value=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(value.error||label('Unable to load the meat rods.')),{status:response.status});return value;}
+    const entry=(row,key)=>{const wrap=el('label','ops-meat-entry'),control=input('number'),unit=row.unit||'kg',saved=key==='leftover'?row.leftover.quantity:row[key].made,plan=key==='leftover'?null:row[key].planned;
+     control.min='0';control.step='0.001';control.inputMode='decimal';control.value=saved===null?'':String(saved);control.dataset.saved=control.value;control.placeholder=plan===null||plan===undefined?'':amount(plan);control.disabled=readonly||!meat.canEdit;
+     control.setAttribute('aria-label',row.name+' '+(key==='leftover'?label('left over at close'):key==='morning'?label('morning rod made'):label('afternoon rod made')));
+     control.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();control.blur();}};
+     control.onchange=async()=>{const raw=control.value.trim();if(raw===control.dataset.saved)return;const quantity=raw===''?null:Number(raw);if(quantity!==null&&(!Number.isFinite(quantity)||quantity<0)){note.textContent=label('Enter an amount from 0, or leave it blank.');control.value=control.dataset.saved;return;}
+      control.disabled=true;note.textContent=label('Saving…');
+      try{await call(key==='leftover'?'/leftover':'/rod','POST',key==='leftover'?{date:run.workDate,itemId:row.id,quantity,revision:row.leftover.revision}:{date:run.workDate,itemId:row.id,rod:key,quantity,revision:row[key].revision});note.textContent=label('Saved.');}
+      catch(error){note.textContent=error.message;}
+      await load();};
+     const caption=key==='leftover'?label('Left over at close'):(key==='morning'?label('Morning rod'):label('Afternoon rod'))+(plan===null||plan===undefined?'':' · '+label('plan')+' '+amount(plan)+' '+unit);
+     wrap.append(data('span',caption,'ops-meat-caption'),control,data('span',unit,'ops-meat-unit'));return wrap;};
+    function draw(){
+     const focused=document.activeElement?.dataset?.meatKey;
+     box.replaceChildren(...rows.map(row=>{const card=el('div','ops-meat-card'),head=el('div','ops-meat-head');head.append(data('strong',row.name),data('span',row.total===null?label('No plan yet'):amount(row.total)+' '+(row.unit||'kg'),'ops-meat-total'));card.append(head);
+      for(const key of keys){const node=entry(row,key);node.querySelector('input').dataset.meatKey=row.id+':'+key;card.append(node);}return card;}));
+     if(!rows.length)box.append(ui('p','No meat rods are set up for this store yet.','ops-help'));
+     if(!meat.canEdit&&!readonly)box.append(ui('p','Meat rods can only be entered for today or yesterday.','ops-help'));
+     box.append(note);
+     if(focused){const again=box.querySelector('[data-meat-key="'+focused+'"]');if(again&&!again.disabled)again.focus({preventScroll:true});}
+    }
+    async function load(){try{meat=await call('?date='+encodeURIComponent(run.workDate));rows=meat.rows.filter(row=>!row.removed);draw();if(!readonly)onChange();}catch(error){box.replaceChildren(data('p',error.message,'ops-help'));}}
+    box.append(ui('p','Loading meat rods…','ops-help'));load();
+   }
+  }
   return{host,read,inspect};
  }
  return{render};
