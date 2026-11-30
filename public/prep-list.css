@@ -232,3 +232,6 @@ dialog.prep-dialog footer.prep-dialog-foot{box-sizing:border-box;width:100%;max-
  .prep-meat-rod>.prep-meat-made{grid-column:1/-1}.prep-meat-input{width:84px;height:40px;min-height:40px;font-size:16px}
  .prep-meat-dialog-body{grid-template-columns:1fr}.prep-meat-editor{grid-template-columns:1fr}
 }
+.prep-meat-budget{display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--theme-line,#dce5ed));border-radius:10px;background:color-mix(in srgb,var(--primary) 5%,var(--theme-surface,#fff))}
+.prep-meat-budget>.prep-meat-note{grid-column:1/-1}
+.prep-meat-budget-save{padding:7px 10px;font-size:12px}
