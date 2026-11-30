@@ -64,3 +64,23 @@ Home's Today's prep card ticks items and the per-unit boxes (`/api/prep-list/tic
 
 Display only (`public/prep-list.js`/`prep-list.css`): a compact progress strip, then a toolbar with station chips (All plus each station with done/total counts; shown when there is more than one station), a local search (name, station, notes) and a Hide done switch remembered in browser storage per person and store. Items are grouped by station (items without one under No station), unfinished first, in a responsive card grid (one column on phones); hidden done items are counted below the list. Already prepped has − / + buttons stepping by the item's round-up size (or 1); quick taps coalesce into one save 0.7 s after the last tap, using the same revision-checked endpoint. The list refreshes quietly every minute while visible, skipping while a field is focused, a save is pending or a popup is open; half-typed amounts and focus survive redraws.
 
+
+## Meat rods
+
+Prep list → **Meat rods** sits under the progress ring. Each location keeps its own meats (for example Chicken or Pork
+gyros), set up by prep managers (`prep.manage`) in **Manage meats** (`POST/PUT/DELETE /api/prep-list/meat/items`,
+actor-bound `requestId` creates, revision-checked edits, hidden-record deletes, up to 50 per location).
+
+- **Day total** comes from that day's projected sales (the normal daily projection), either as an amount per projected
+  sales dollars (for example 1 kg per $150) or as a percent of projected sales (0.5 % of $4,000 → 20 kg). No projection
+  means the total and rod plans show as unknown, never a guess.
+- **Two rods a day**: the morning rod is its share of the total (`morningPercent`, 50 % by default); the afternoon rod is
+  the rest **less what was left over at yesterday's close** (never below zero). Each rod can round up to `roundTo`.
+- **Made**: staff (`prep.view`) enter what each rod actually came to when it isn't exactly the plan
+  (`POST /api/prep-list/meat/rod`, revision-checked). The plan shown at that moment is frozen with it, so later
+  projection changes don't move a rod already made. The card shows the difference over/under plan.
+- **Left over at close** (`POST /api/prep-list/meat/leftover`, revision-checked) comes off the next day's afternoon rod.
+- Amounts can be entered for today and yesterday (closing often runs past midnight); other days are read-only. Blank
+  clears an entry. Every entry keeps who/when and a short history.
+- The sales ratio and projected sales figure show only to people with `sales.view`; others see amounts in kg.
+- Meats removed later still show on days that have records, from their saved snapshots. Reads never write.

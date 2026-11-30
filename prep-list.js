@@ -243,12 +243,14 @@ function createStore(dir,{now=Date.now,templates=async()=>[],projection=async()=
   for(let date=from<shift(to,-92)?shift(to,-92):from;date<=to;date=shift(date,1)){const record=await readJson(dayFile(actor,date),null);for(const tick of Object.values(record?.ticks||{}))if(tick.done&&tick.doneAt)events.push({at:tick.doneAt,userId:tick.doneBy?.id||null,userName:tick.doneBy?.name||'',type:'prep-done',title:'Prepped '+tick.snapshot.name,detail:[tick.snapshot.amount===null||tick.snapshot.amount===undefined?'':tick.snapshot.amount+(tick.snapshot.unit?' '+tick.snapshot.unit:''),tick.snapshot.station].filter(Boolean).join(' · ')});}
   return events;
  }
- return{list,create,update,remove,copy,tick,tickPart,setOnHand,setStationIcon,summary,activity,report};
+ const meat=require('./prep-meat').create({folder,need,mutate,readJson,today,now,projection,person});
+ return{list,create,update,remove,copy,tick,tickPart,setOnHand,setStationIcon,summary,activity,report,meat};
 }
 async function route({req,url,params,session,store,body,json}){
  if(url!=='/api/prep-list'&&!url.startsWith('/api/prep-list/')&&url!=='/api/home-prep')return false;
  if(!session)fail('Sign-in required.',401);if(req.method!=='GET'&&req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token. Sign in again.',403);
  if(url==='/api/home-prep'){if(req.method!=='GET')fail('Use GET for Home prep.',405);if(!can(session,'home.view'))fail('Home viewing permission required.',403);json(200,await store.summary(session));return true;}
+ if(url.startsWith('/api/prep-list/meat')&&await require('./prep-meat').route({req,url,params,session,store,body,json}))return true;
  if(url==='/api/prep-list'&&req.method==='GET'){json(200,await store.list(session,{date:params.get('date')||undefined}));return true;}
  if(url==='/api/prep-list/items'&&req.method==='POST'){json(201,await store.create(session,await body(req,16000)));return true;}
  if(url==='/api/prep-list/tick'&&req.method==='POST'){json(200,await store.tick(session,await body(req,4000)));return true;}

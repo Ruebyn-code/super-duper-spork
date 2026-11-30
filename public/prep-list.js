@@ -30,7 +30,9 @@
  const hiddenNote=el('p','','prep-hidden-note');
  let station='all';const hideKey=()=>'prep-hide-done:'+(actor?.id||'')+':'+(window.appLocationId||actor?.locationId||'');
  hideBox.onchange=()=>{try{localStorage.setItem(hideKey(),hideBox.checked?'1':'0');}catch{}render();};search.oninput=()=>render();
- panel.append(head,progress,toolbar,status,list,hiddenNote);
+ // Meat rods (public/prep-meat.js) draw into their own slot under the progress ring for the date shown here.
+ const meatSlot=el('div',undefined,'prep-meat-slot');
+ panel.append(head,progress,meatSlot,toolbar,status,list,hiddenNote);
  function render(){
   if(!state)return;subtitle.textContent=longDate(state.date)+(state.date===state.today?' · '+word('Today'):'');todayButton.disabled=state.date===state.today;next.disabled=state.date>=shift(state.today,7);previous.disabled=state.date<=shift(state.today,-90);manage.hidden=!state.canManage;
   const total=state.rows.length,done=state.rows.filter(row=>row.done).length,percent=total?Math.round(done/total*100):0;
@@ -134,7 +136,7 @@
  }
  async function load({quiet=false}={}){
   if(!actor||loading)return;const version=++generation;loading=true;if(!quiet)status.textContent=word('Loading prep list…');
-  try{const value=await api(date?'?date='+date:'');if(version!==generation||(quiet&&pending.size))return;state=value;date=value.date;if(!quiet)status.textContent='';render();}
+  try{const value=await api(date?'?date='+date:'');if(version!==generation||(quiet&&pending.size))return;state=value;date=value.date;if(!quiet)status.textContent='';render();document.dispatchEvent(new CustomEvent('prep-list-loaded',{detail:{date:value.date,quiet}}));}
   catch(error){if(version===generation&&!quiet)status.textContent=error.message;}
   finally{if(version===generation)loading=false;}
  }

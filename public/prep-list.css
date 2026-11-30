@@ -187,3 +187,48 @@ dialog.prep-dialog footer.prep-dialog-foot{box-sizing:border-box;width:100%;max-
 .prep-group h3 .prep-station-icon-pick{width:28px;height:28px;min-width:28px;min-height:28px;margin-left:auto;order:3}
 .prep-group h3 .prep-station-icon-pick .category-icon{width:16px;height:16px}
 .prep-chip .feature-icon{margin-right:0}
+/* Meat rods (public/prep-meat.js): one card per meat with its morning and afternoon rods and the leftover at close. */
+.prep-meat{margin:0 0 14px;padding:12px 14px;border:1px solid var(--theme-line,#dce5ed);border-radius:14px;background:var(--theme-surface,#fff)}
+.prep-meat-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.prep-meat-head h3{margin:0;font-size:1rem}
+.prep-meat-manage{padding:6px 12px;font-size:12px}
+.prep-meat-summary{margin:4px 0 0;font-size:12px;color:var(--theme-muted,#5b6b78)}
+.prep-meat-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:10px}
+.prep-meat-card{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:color-mix(in srgb,var(--primary) 3%,var(--theme-surface,#fff))}
+.prep-meat-card.is-removed{opacity:.75}
+.prep-meat-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.prep-meat-card-head h4{margin:0;font-size:.95rem}
+.prep-meat-total{font-weight:700;font-size:13px;color:var(--theme-primary-text,var(--primary));white-space:nowrap}
+.prep-meat-basis{margin:0;font-size:11px;color:var(--theme-muted,#5b6b78)}
+.prep-meat-rods{display:flex;flex-direction:column;gap:6px}
+.prep-meat-rod{display:grid;grid-template-columns:minmax(92px,auto) 1fr auto;align-items:center;gap:4px 8px;padding:6px 8px;border-radius:9px;background:var(--theme-surface,#fff);border:1px solid var(--theme-line,#e6edf3)}
+.prep-meat-rod>strong{font-size:12px}
+.prep-meat-plan{font-size:12px;font-weight:600;white-space:nowrap}
+.prep-meat-rod>.prep-meat-note{grid-column:1/-1}
+.prep-meat-made{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:11px;font-weight:600}
+.prep-meat-input{width:76px;height:32px;min-height:32px;margin:0;padding:4px 7px;font-size:13px;text-align:right}
+.prep-meat-unit{font-weight:400;color:var(--theme-muted,#5b6b78)}
+.prep-meat-diff{grid-column:1/-1;font-size:11px;font-weight:700}.prep-meat-diff:empty{display:none}
+.prep-meat-diff.is-over{color:var(--theme-warning-text,#906009)}.prep-meat-diff.is-under{color:var(--theme-danger-text,#b42318)}.prep-meat-diff.is-even{color:var(--theme-success-text,#28774e)}
+.prep-meat-note{font-size:11px;color:var(--theme-muted,#5b6b78)}.prep-meat-note:empty{display:none}
+.prep-meat-leftover{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 8px;border-radius:9px;border:1px dashed color-mix(in srgb,var(--primary) 35%,var(--theme-line,#dce5ed))}
+.prep-meat-status{margin:6px 0 0;font-size:12px}.prep-meat-status:empty{display:none}
+.prep-meat-dialog-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;overflow:auto;padding:14px 18px}
+.prep-meat-list-wrap{display:flex;flex-direction:column;gap:6px}
+.prep-meat-list{display:flex;flex-direction:column;gap:4px}
+.prep-meat-list-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:7px 9px;text-align:left;font-size:12px}
+.prep-meat-list-item[aria-pressed=true]{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 9%,var(--theme-surface,#fff))}
+.prep-meat-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-content:start}
+.prep-meat-field{display:flex;flex-direction:column;gap:4px;margin:0;font-size:12px}
+.prep-meat-field[hidden]{display:none}
+.prep-meat-field input,.prep-meat-field select{margin:0}
+.prep-meat-active{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;width:max-content}
+.prep-meat-active input{width:auto;margin:0}
+.prep-meat-example{grid-column:1/-1;margin:0;font-size:12px;color:var(--theme-muted,#5b6b78)}
+@media(max-width:720px){
+ .prep-meat{padding:10px}
+ .prep-meat-cards{grid-template-columns:1fr}
+ .prep-meat-rod{grid-template-columns:1fr auto}
+ .prep-meat-rod>.prep-meat-made{grid-column:1/-1}.prep-meat-input{width:84px;height:40px;min-height:40px;font-size:16px}
+ .prep-meat-dialog-body{grid-template-columns:1fr}.prep-meat-editor{grid-template-columns:1fr}
+}
