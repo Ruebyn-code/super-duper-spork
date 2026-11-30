@@ -94,7 +94,7 @@ test('hourly profiles use the same replacement weekdays as the daily forecast',(
  const {forecast}=require('./hourly-sales'),dates=['2026-03-23','2026-03-09','2026-02-23','2026-02-16'],state={days:Object.fromEntries(dates.map(date=>[date,{hours:[100,...Array(23).fill(0)]}]))},projection={history:[],daily:[{date:anchor,salesCents:12000,normalSourceDates:dates}]};const result=forecast(state,anchor,projection);assert.equal(result.hours[0],12000);assert.equal(result.hours.reduce((a,b)=>a+b,0),12000);
 });
 
-test('unusual days (more than the company limit above or below usual) are left out of projections unless they are the new normal',async t=>{
+test('unusual days (more than the company limit above or below their projected sales) are left out of projections unless they are the new normal',async t=>{
  const exclusions=require('./projection-exclusions');
  let f=await fixture(t);await f.day('2026-03-23',20000);
  let report=await f.report(),monday=report.projection.dailyProjections[0];
@@ -103,9 +103,11 @@ test('unusual days (more than the company limit above or below usual) are left o
  assert.equal((await sales.read(f.dir,actor,'2026-03-23')).days[0],20000,'saved sales are unchanged');
  const marks=await sales.projectionDays(f.dir,actor,'2026-03-23',{now});assert.equal(marks.days[0].status,'left-out');assert.equal(marks.days[0].reason,'high');assert.equal(marks.days[0].changePercent,82);assert.equal(marks.days[0].usualCents,11000);assert.equal(marks.days[1].status,'used');
  await f.day('2026-03-24',5000);report=await f.report();assert.equal(report.projection.dailyProjections[1].normalSourceDates.includes('2026-03-24'),false,'a day 55% below usual is left out too');assert.equal(report.projection.dailyProjections[1].amountCents,11000);
- await f.day('2026-03-16',20000);report=await f.report();monday=report.projection.dailyProjections[0];
- assert.deepEqual(monday.normalSourceDates,['2026-03-23','2026-03-16','2026-03-09','2026-03-02'],'two high Mondays in the last four are the new normal');assert.equal(monday.amountCents,15500);
- await f.day('2026-03-16',11000);
+ await f.day('2026-03-16',20000);report=await f.report();
+ assert.equal(report.projection.dailyProjections[0].normalSourceDates.includes('2026-03-23'),false,'a spike plus one other high Monday is not yet a new normal');
+ await f.day('2026-03-09',20000);report=await f.report();monday=report.projection.dailyProjections[0];
+ assert.deepEqual(monday.normalSourceDates,['2026-03-23','2026-03-16','2026-03-09','2026-03-02'],'three high Mondays in the last four are the new normal');assert.equal(monday.amountCents,17750);
+ await f.day('2026-03-16',11000);await f.day('2026-03-09',11000);
  assert.equal((await exclusions.readSettings(f.dir,actor)).unusualPercent,30,'30% by default');
  for(const bad of [9,101,30.5,'40'])await assert.rejects(exclusions.saveSettings(f.dir,actor,{unusualPercent:bad,revision:0}),/whole percentage/);
  const saved=await exclusions.saveSettings(f.dir,actor,{unusualPercent:90,revision:0});assert.equal(saved.revision,1);await assert.rejects(exclusions.saveSettings(f.dir,actor,{unusualPercent:50,revision:0}),/changed since/);

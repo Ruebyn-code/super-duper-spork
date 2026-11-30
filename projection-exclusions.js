@@ -1,10 +1,10 @@
-// Unusual sales days. A completed day whose saved revenue is more than 30% above or below the usual amount (the median
-// of its four previous non-holiday same weekdays, so one big event never makes the next normal day look unusual) is
-// left out of later projections (the same way public holidays are), unless two or more of the four most recent same
-// weekdays were unusual the same way (a new normal), or three or more swung both up and down (normal for that day).
-// One event plus one quiet day is not a swing, so a promotion spike stays left out.
-// This keeps projections from freezing on the same old weeks when a weekday keeps swinging up and down.
-// The limit is a company setting (default 30%). Saved sales, reports and totals are never changed; only which days feed a projection.
+// Unusual sales days. A completed day is unusual when its saved revenue is further above or below its own projected
+// sales than the company's limits. The projection is the same one Sales shows: the average of the four latest normal
+// same weekdays before that day's week (public holidays and days already left out as unusual are skipped, searching up
+// to 52 weeks), worked out the same way for those earlier days. Unusual days are left out of later projections (like
+// public holidays), unless two other of the four most recent same weekdays were unusual the same way with the latest
+// still past the old projection (a new normal), or three or more swung both up and down (normal for that day).
+// Saved sales, reports and totals are never changed; only which days feed a projection.
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const {shift}=require('./stock-usage');
 const monday=date=>shift(date,-(new Date(date+'T00:00:00Z').getUTCDay()+6)%7);
@@ -39,9 +39,9 @@ async function readSettings(dir,session){
 }
 function inputLimit(value,side){
  const label=side==='above'?'above':'below';
- if(value?.type==='amount'){if(!Number.isSafeInteger(value.cents)||value.cents<MIN_CENTS||value.cents>MAX_CENTS)fail('Enter a dollar amount '+label+' usual from $1 to $100,000.');return{type:'amount',cents:value.cents};}
- if(value?.type==='percent'){const max=side==='above'?MAX_ABOVE_PERCENT:MAX_PERCENT;if(!Number.isInteger(value.percent)||value.percent<MIN_PERCENT||value.percent>max)fail('Enter a whole percentage '+label+' usual from '+MIN_PERCENT+' to '+max+'.');return percentLimit(value.percent);}
- fail('Choose a percentage or a dollar amount for days '+label+' usual.');
+ if(value?.type==='amount'){if(!Number.isSafeInteger(value.cents)||value.cents<MIN_CENTS||value.cents>MAX_CENTS)fail('Enter a dollar amount '+label+' projected from $1 to $100,000.');return{type:'amount',cents:value.cents};}
+ if(value?.type==='percent'){const max=side==='above'?MAX_ABOVE_PERCENT:MAX_PERCENT;if(!Number.isInteger(value.percent)||value.percent<MIN_PERCENT||value.percent>max)fail('Enter a whole percentage '+label+' projected from '+MIN_PERCENT+' to '+max+'.');return percentLimit(value.percent);}
+ fail('Choose a percentage or a dollar amount for days '+label+' projected.');
 }
 // Revision-checked save of the company limits; saving the same values again is harmless. Older clients may still send
 // one `unusualPercent`, which sets both sides to that percentage.
@@ -71,24 +71,39 @@ function classifier({holidays=new Set(),percent=DEFAULT_PERCENT,above,below,reco
  const known=new Map(records.map(record=>[record.weekStart,record])),flags=new Map(),windows=new Map();
  async function load(dates){const need=[...new Set(dates.map(monday))].filter(start=>!known.has(start));if(!need.length)return;const found=await readRevenue(need);for(const record of found||[])known.set(record.weekStart,record);for(const start of need)if(!known.has(start))known.set(start,null);}
  const value=date=>{const amount=known.get(monday(date))?.days?.[weekday(date)];return valid(amount)?amount:null;};
- // The usual amount: the median (average of the middle two) of the four previous same weekdays that were not public
- // holidays (within 8 weeks). A median ignores one earlier spike or dip.
- async function usual(date){const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const day=shift(date,-7*n);if(!holidays.has(day))dates.push(day);}if(dates.length<4)return null;await load(dates);const values=dates.map(value);if(!values.every(valid))return null;const sorted=[...values].sort((a,b)=>a-b);return(sorted[1]+sorted[2])/2;}
- async function flag(date){
-  if(flags.has(date))return flags.get(date);await load([date]);const actual=value(date);let result=null;
-  if(actual!==null&&!holidays.has(date)){const base=await usual(date);if(base!==null){const high=actual>base&&beyond(upper,actual-base,base),low=actual<base&&beyond(lower,base-actual,base);if(high||low)result={kind:high?'high':'low',usualCents:Math.round(base),actualCents:actual,changeCents:Math.round(actual-base),changePercent:base>0?Math.round((actual-base)/base*100):null};}}
-  flags.set(date,result);return result;
+ // The usual amount is the day's own projection: the average of the four latest same weekdays before its week that
+ // feed projections (skipping holidays and earlier unusual days, up to 52 weeks back). Earlier days are judged the same
+ // way, a fixed number of levels deep; beyond that they count as normal, so the result never depends on who asks.
+ const MAX_DEPTH=8,projections=new Map();
+ async function projected(date,depth){
+  const key=date+'|'+depth;if(projections.has(key))return projections.get(key);
+  const task=(async()=>{const anchor=monday(date),picked=[];
+   await load(Array.from({length:12},(_,n)=>shift(date,-7*(n+1))));
+   for(let n=1;n<=52&&picked.length<4;n++){const day=shift(date,-7*n);if(holidays.has(day))continue;if(depth>=MAX_DEPTH||(await status(day,anchor,depth+1)).used)picked.push(day);}
+   if(picked.length<4)return null;await load(picked);const values=picked.map(value);if(!values.every(valid))return null;
+   return Math.round(values.reduce((a,b)=>a+b,0)/4);})();
+  projections.set(key,task);return task;
  }
- // Two or more of the four most recent normal same weekdays before `before` moving the same way is the new normal.
- async function newNormal(day,before){const key=day+'|'+before;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date))?.kind));// A new normal must still be showing: the latest of those weekdays sits on the same side of the old usual amount.
- const latest=dates.length?value(dates[0]):null,result={latest,high:kinds.filter(kind=>kind==='high').length>=2,low:kinds.filter(kind=>kind==='low').length>=2,varies:kinds.filter(Boolean).length>=3&&kinds.includes('high')&&kinds.includes('low')};windows.set(key,result);return result;}
+ async function flag(date,depth=1){
+  const key=date+'|'+depth;if(flags.has(key))return flags.get(key);const task=(async()=>{await load([date]);const actual=value(date);let result=null;
+  if(actual!==null&&!holidays.has(date)){const base=await projected(date,depth);if(base!==null){const high=actual>base&&beyond(upper,actual-base,base),low=actual<base&&beyond(lower,base-actual,base);if(high||low)result={kind:high?'high':'low',usualCents:Math.round(base),actualCents:actual,changeCents:Math.round(actual-base),changePercent:base>0?Math.round((actual-base)/base*100):null};}}
+  return result;})();
+  flags.set(key,task);return task;
+ }
+ // The four most recent same weekdays before `before` and how each was judged (new normal / swing checks).
+ async function newNormal(day,before,depth=1){const key=day+'|'+before+'|'+depth;if(windows.has(key))return windows.get(key);const dates=[];for(let n=1;n<=8&&dates.length<4;n++){const date=shift(before,day-7*n);if(!holidays.has(date))dates.push(date);}const kinds=await Promise.all(dates.map(async date=>(await flag(date,depth))?.kind));
+ // A new normal must still be showing: the latest of those weekdays sits past the old projection.
+ const latest=dates.length?value(dates[0]):null,result={latest,dates,kinds,varies:kinds.filter(Boolean).length>=3&&kinds.includes('high')&&kinds.includes('low')};windows.set(key,result);return result;}
  // Whether a completed day feeds projections made for the week starting `before`.
- async function status(date,before){
+// `depth` counts how many levels of earlier projections this judgement sits under (see `projected`).
+ async function status(date,before,depth=1){
   if(holidays.has(date))return{date,used:false,reason:'holiday'};
-  const unusual=await flag(date);if(!unusual)return{date,used:true,reason:null};
-  const normal=await newNormal(weekday(date),before);
+  const unusual=await flag(date,depth);if(!unusual)return{date,used:true,reason:null};
+  const normal=await newNormal(weekday(date),before,depth);
+  // A new normal needs two other same weekdays in the window unusual the same way, so one spike plus one busy week never counts.
+  const others=normal.kinds.filter((kind,index)=>kind===unusual.kind&&normal.dates[index]!==date).length;
   const still=normal.latest!==null&&(unusual.kind==='high'?normal.latest>unusual.usualCents:normal.latest<unusual.usualCents);
-  return normal[unusual.kind]&&still?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
+  return others>=2&&still?{date,used:true,reason:'new-normal',...unusual}:normal.varies?{date,used:true,reason:'varies',...unusual}:{date,used:false,reason:unusual.kind,...unusual};
  }
  return{load,flag,status,value};
 }

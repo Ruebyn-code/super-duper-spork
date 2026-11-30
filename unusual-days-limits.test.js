@@ -24,3 +24,17 @@ test('limits save per company with validation, older single-percentage writers s
  const legacy=await f.api(f.office,'/api/sales/projection-settings','PUT',{unusualPercent:45,revision:1});assert.deepEqual([legacy.above,legacy.below,legacy.unusualPercent],[{type:'percent',percent:45},{type:'percent',percent:45},45]);
  assert.equal(f.calls(),0);
 });
+
+test('a day is judged against its own projected sales, the same figure the Daily sales badge compares with',async t=>{
+ const f=await fixture({seed:false});t.after(()=>f.close());
+ const mondays=[100000,104000,98000,102000,101000,99000,300000];
+ for(const [i,amount] of mondays.entries()){const weekStart=shift('2026-08-31',7*i),current=await f.api(f.office,'/api/sales?week='+weekStart);await f.api(f.office,'/api/sales','PUT',{weekStart,revision:current.record?.revision??0,days:[amount,90000,90000,90000,120000,150000,140000]});}
+ const spike=await f.api(f.office,'/api/sales?week=2026-10-12'),mark=spike.projectionDays.days[0];
+ assert.equal(mark.status,'left-out');assert.equal(mark.reason,'high');
+ assert.equal(mark.usualCents,spike.dailyProjection.days[0],'usual is the day\'s own projection');
+ assert.equal(mark.usualCents,Math.round((102000+101000+99000+98000)/4),'the average of the four previous normal Mondays');
+ /* the next week's projection leaves the spike out and uses the next older normal Monday */
+ const next=await f.api(f.office,'/api/sales?week=2026-10-19');
+ assert.equal(next.dailyProjection.days[0],Math.round((99000+101000+102000+98000)/4));
+ assert.equal(f.calls(),0);
+});

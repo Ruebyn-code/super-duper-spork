@@ -59,7 +59,7 @@ async function normalForecast(dir,session,projection,{anchor,records,readRevenue
  if(!session.locationId||!session.companyId)return projection;
  const oldest=shift(anchor,-364-63),years=[];for(let year=Number(oldest.slice(0,4));year<=Number(anchor.slice(0,4));year++)years.push(year);
  const calendars=await publicHolidays.locationCalendars(dir,session,years),holidays=new Set(calendars.flatMap(c=>(c.dates||[]).map(d=>d.date)));
- // Public holidays and unusual days (more than the company's limit, default 30%, above or below usual) are replaced
+ // Public holidays and unusual days (more than the company's limit, default 30%, above or below their own projected sales) are replaced
  // by the next older normal same weekday; saved sales themselves are never changed.
  const settings=await exclusions.readSettings(dir,session),check=exclusions.classifier({holidays,above:settings.above,below:settings.below,records,readRevenue});
  await check.load(Array.from({length:12},(_,index)=>shift(anchor,-7*(index+1))));
