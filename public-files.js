@@ -63,6 +63,8 @@ module.exports={'/live-sync.js':'live-sync.js','/reference-pack.js':'reference-p
   '/formatted-text.css':'formatted-text.css',
   '/knowledge-article-popup.js':'knowledge-article-popup.js',
   '/print-branding.js':'print-branding.js',
+  '/date-nav.js':'date-nav.js',
+  '/date-nav.css':'date-nav.css',
   '/navigation-dropdowns.js':'navigation-dropdowns.js',
   '/comms-views.js':'comms-views.js',
   '/comms-views.css':'comms-views.css',

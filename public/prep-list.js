@@ -19,7 +19,7 @@
  const head=el('header',undefined,'prep-head'),titles=el('div'),title=ui('h2','Prep list'),subtitle=data('p','','prep-date-label'),controls=el('div',undefined,'prep-controls');
  const previous=el('button','‹','prep-nav'),next=el('button','›','prep-nav'),todayButton=ui('button','Today','prep-today'),manage=ui('button','Manage items','prep-manage');
  previous.type=next.type=todayButton.type=manage.type='button';previous.setAttribute('aria-label',word('Previous day'));next.setAttribute('aria-label',word('Next day'));title.dataset.featureHelp='print-labels';
- titles.append(title,subtitle);controls.append(previous,todayButton,next,manage);head.append(titles,controls);
+ titles.append(title,subtitle);controls.append(previous,todayButton,next,manage);head.append(titles,controls);window.dateNav?.adopt({group:controls,previous,next,current:todayButton,previousText:'← Previous day',nextText:'Next day →'});
  const progress=el('div',undefined,'prep-progress'),ring=el('div',undefined,'prep-ring'),progressText=el('div',undefined,'prep-progress-text'),count=data('strong',''),note=el('span','','prep-progress-note');
  ring.setAttribute('aria-hidden','true');progressText.append(count,note);progress.append(ring,progressText);
  const status=el('p','','prep-status');status.setAttribute('role','status');const list=el('div',undefined,'prep-groups');

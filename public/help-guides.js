@@ -216,7 +216,7 @@
   'Check Home’s displayed trading date before entering sales after midnight.',
   'An overnight period stays associated with the day it opened until its saved closing time.',
   'Use Home’s Daily sales history link to open that trading week, including Sunday-night entries saved early Monday.'
- ],{route:'/home',permissions:['home.view'],notes:['Closing exactly at midnight completes that trading period. A closing time earlier than opening is the following day; equal times represent 24 hours.'],related:['trading-hours','daily-sales','hourly-import']});
+ ],{route:'/home',permissions:['home.view'],notes:['Date selectors across the app share one look: the calendar button opens the date picker, and Previous / Next / Today (or This week) buttons step the date or the whole From–To range. A filter with Apply reloads straight away after a step.','Closing exactly at midnight completes that trading period. A closing time earlier than opening is the following day; equal times represent 24 hours.'],related:['trading-hours','daily-sales','hourly-import']});
  add(c,'weekly-report','Complete a weekly sales report','Reconcile sales channels and save the week’s financial entries.',[
   'Open Sales → Weekly report and select the location and Monday–Sunday week.',
   'Enter Till sales, Cash, Eftpos, Petty cash, Uber Eats and DoorDash. Arrow keys and Enter move between entry fields.',

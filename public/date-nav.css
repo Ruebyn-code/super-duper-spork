@@ -1,0 +1,28 @@
+/* Shared date selector look (public/date-nav.js), matching Sales → Daily sales: label, square calendar button,
+   then Previous / Next / Today (or This week) buttons. Step buttons keep the app's ordinary button styling
+   (company fonts, colours and casing) and only get the compact Daily sales geometry. Display only. */
+.date-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;max-width:100%;grid-column:1/-1}
+.date-nav>.date-nav-label,.date-nav>label.date-nav-label,form .date-nav>label.date-nav-label{display:inline-flex;align-items:center;flex:none;width:auto;min-width:0;margin:0;font-size:12px;font-weight:700;line-height:1.4;white-space:nowrap}
+.date-nav-field{position:relative;display:inline-flex;align-items:center;flex:none;min-width:0}
+.date-nav .date-nav-calendar,.date-nav-adopted .date-nav-calendar{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:34px;height:34px;min-height:34px;margin:0;padding:0 8px;border:1px solid var(--theme-line,#d3dfea);border-radius:8px;background:var(--theme-surface,#fff);color:var(--theme-primary-text,var(--primary,#0d74c0));font-size:12px;line-height:1;white-space:nowrap}
+.date-nav .date-nav-calendar svg{flex:none;width:18px;height:18px}
+.date-nav .date-nav-value{color:var(--theme-text,#182b3a)}
+.date-nav .date-nav-calendar:hover{background:var(--theme-primary-soft,#eaf3fb)}
+/* The page's own input stays under the button so the native picker opens there. */
+.date-nav-input{position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+.date-nav-input.date-nav-input-open{position:static;opacity:1;pointer-events:auto;width:auto!important;height:auto!important}
+.date-nav-steps{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.date-nav-host{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.date-nav-host>label{margin:0}
+.date-nav-steps .date-nav-step,.date-nav-adopted .date-nav-steps .date-nav-step{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;height:auto;min-width:0;min-height:34px;margin:0;padding:6px 10px;font-size:12px;line-height:1.4;white-space:nowrap}
+.date-nav-steps .date-nav-step svg{display:none}
+.date-nav-step[hidden],.date-nav-steps [hidden]{display:none!important}
+.date-nav-steps .date-nav-step:disabled{opacity:.45;cursor:default}
+/* Phones: touch-sized steps; adopted bars shorten to their arrows to fit one row. */
+@media(max-width:720px){
+ .date-nav-steps .date-nav-step,.date-nav-adopted .date-nav-steps .date-nav-step,.date-nav .date-nav-calendar{min-height:40px;height:auto}
+ .date-nav .date-nav-calendar{min-width:40px;height:40px}
+ .date-nav-steps .date-nav-step{padding:7px 9px;font-size:11px}
+ .date-nav-adopted,.date-nav-adopted :has(>.date-nav-steps){flex-wrap:wrap}.date-nav-adopted .date-nav-steps{flex-wrap:nowrap;flex:1 1 100%}.date-nav-adopted .date-nav-steps .date-nav-step{flex:1 1 0}
+}
+@media(forced-colors:active){.date-nav .date-nav-calendar{border-color:ButtonText;background:ButtonFace;color:ButtonText}}
