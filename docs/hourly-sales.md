@@ -79,4 +79,7 @@ Sales → Hourly sales lists only the clock hours the selected day's trading hou
 
 After a read, each scanned day is a card with its report date and a **Saves to** date box (change it to put that report into another trading day), plus a folded **Check hours** section with the hour boxes and optional report total. No tick boxes are needed: the review defaults to the detected date basis (or Trading day when unclear), full-day reports (hours not on the report save as $0) and replacing hours already saved for those dates. A note above the days states these defaults, so pressing **Submit hourly sales** confirms them; **More options** (closed) still holds Report dates are, the full-day and replace switches and the report's location name. Saving still goes through the unchanged preview/confirm API with revisions, trading-hours hash and retry IDs.
 
+The review shows a read-only **Store** box filled automatically with the location you are in (the session `locationName`, sent as `sourceLocation`), so nothing needs typing. If the report prints a different store name, a warning names it and says the hours will save to the current store; switch location first if it belongs elsewhere. The server keeps its own store-name check.
+
+
 On phones (≤600 px) the upload popup is a full-width bottom sheet (`dialog.ai-draft-dialog.hourly-import-dialog`, no browser max-width inset) up to the screen height less 12 px, with the Saves to label left-aligned above its date box. Styling only.

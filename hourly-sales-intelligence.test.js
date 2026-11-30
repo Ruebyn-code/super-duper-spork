@@ -38,3 +38,7 @@ test('intelligence transcribes range labels and the server maps interval totals 
  const body=upload(app,await app.api(app.staff,route+'?date=2026-10-12'),{basis:'calendar',fullDays:false,days:read.draft.days}),preview=await app.api(app.staff,route+'/preview','POST',body);assert.equal(preview.ready,2);await assert.rejects(fs.access(path.join(app.dir,'hourly-sales')));await app.api(app.staff,route+'/confirm','POST',body);const previous=await app.api(app.staff,route+'?date=2026-10-11'),current=await app.api(app.staff,route+'?date=2026-10-12');assert.equal(previous.actual.hours[0],0);assert.equal(previous.actual.hours[1],3400);assert.equal(current.actual.hours[11],12500);assert.equal(current.actual.hours[12],23700);assert.equal(current.actual.hours[23],4500);assert.equal(current.actual.hours[13],null);assert.equal(app.calls.length,1);assert.equal((await app.api(app.staff,'/api/sales?week=2026-10-12')).record.revision,0);
  }finally{await app.close();}
 });
+test('the scan review fills the Store box from the current location, read-only, and warns about a different printed store',async()=>{
+ const source=await require('node:fs/promises').readFile(require('node:path').join(__dirname,'public/hourly-sales-upload.js'),'utf8');
+ assert.match(source,/sourceLocation\.value=storeName;sourceLocation\.readOnly=true/);assert.match(source,/storeName=actor\.locationName\|\|draft\.sourceLocation/);assert.match(source,/The report names '\+printed/);
+});

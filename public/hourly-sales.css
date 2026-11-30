@@ -34,3 +34,4 @@
 .hourly-more-options>summary{cursor:pointer;font-weight:600}
 .hourly-defaults-note{margin:6px 0}
 @media(max-width:600px){.hourly-review-day-row{grid-template-columns:1fr}.hourly-import-dialog .hourly-saves-to{align-items:stretch;text-align:left}}
+.hourly-import-dialog .hourly-store{flex-direction:row;white-space:nowrap;align-items:center;gap:8px;margin:0 0 10px;font-weight:600}.hourly-import-dialog .hourly-store input{flex:1 1 auto;min-width:0;max-width:360px;background:var(--theme-surface-muted,#f4f7fa);color:inherit}
