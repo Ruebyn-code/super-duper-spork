@@ -83,3 +83,7 @@ The review shows a read-only **Store** box filled automatically with the locatio
 
 
 On phones (≤600 px) the upload popup is a full-width bottom sheet (`dialog.ai-draft-dialog.hourly-import-dialog`, no browser max-width inset) up to the screen height less 12 px, with the Saves to label left-aligned above its date box. Styling only.
+
+## Compact header
+
+The Hourly sales header is styled compactly at the end of `public/hourly-sales.css` (display only): a slim title row with the OpStack intelligence upload button, one tight toolbar row of 34 px controls with the Daily projection & budget link on the right, a small context line, metric tiles with the label and amount on one line, and small method/status notes (the empty status line is hidden). On phones Previous/Next become arrow buttons (their words stay for screen readers), Today and Refresh share that row, and the three metric tiles sit three across.
