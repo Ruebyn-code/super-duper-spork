@@ -67,7 +67,7 @@
   'Open the feature you need. The app uses your account’s permissions and the device’s assigned location.',
   'Use the left navigation rail, search bar and blue account dropdown to move around.',
   'Choose Sign out at the top right when finished. The kiosk also signs you out automatically after your company’s auto sign out time without interaction (two minutes unless changed).'
- ],{notes:['On the sign-in screen, tap your name (recent people appear first, or search), then enter your PIN; it signs in on the fourth digit. Not listed? Choose Sign in with your PIN only.','Clock actions require a fresh PIN check even after unlocking the kiosk. Ask a user manager to correct a missing phone number or duplicate phone ending.'],related:['manage-kiosks','shift-clock','manage-users'],keywords:['device','tablet','PIN','lock']});
+ ],{notes:['Full screen (the corner button on the sign-in screen, or beside Sign out after signing in) is remembered on that device: once turned on, the kiosk goes back to full screen on the next tap after a reload, sign-in or sign-out. Tap it again to turn it off.','On the sign-in screen, tap your name (recent people appear first, or search), then enter your PIN; it signs in on the fourth digit. Not listed? Choose Sign in with your PIN only.','Clock actions require a fresh PIN check even after unlocking the kiosk. Ask a user manager to correct a missing phone number or duplicate phone ending.'],related:['manage-kiosks','shift-clock','manage-users'],keywords:['device','tablet','PIN','lock']});
 
  c='ordering';
  add(c,'place-order','Place an order','Build a cart and double-check it before submitting.',[

@@ -264,3 +264,6 @@ button.kiosk-news-item .kiosk-news-meta::after{content:" · Tap to read";opacity
 /* Training kiosks always show the logo and Training badge (promotions are not shown here), over a soft training tint. */
 .kiosk-training-device .kiosk-stage.has-promos .kiosk-idle{display:flex}
 .kiosk-training-device .kiosk-stage{background:radial-gradient(70% 60% at 50% 35%,color-mix(in srgb,#4f46e5 9%,var(--k-surface)),var(--k-surface) 70%)}
+
+/* Full screen buttons show the remembered per-device choice (public/kiosk-fullscreen.js). */
+:is(#kiosk-fullscreen,#kiosk-hero-fullscreen).is-on{box-shadow:inset 0 0 0 2px currentColor}

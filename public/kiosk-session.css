@@ -51,3 +51,15 @@ html.kiosk-app.navigation-preview{--kiosk-nav-width:200px}
 .kiosk-training #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-signout .kiosk-signout-timer:not(:empty){display:inline-block!important;min-width:3.4em;padding:4px 7px;border-radius:999px;background:color-mix(in srgb,#e5484d 12%,var(--theme-surface,#fff));font-variant-numeric:tabular-nums;font-size:13px;text-align:center}
 @media(max-width:720px){.kiosk-training #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-signout{width:auto;padding:0 8px;gap:4px}}
 @media(forced-colors:active){.kiosk-signout-timer{border:1px solid ButtonText}}
+/* Kiosk full screen toggle beside Sign out (remembered per device by public/kiosk-fullscreen.js). Display only. */
+.kiosk-fullscreen-toggle{display:none}
+.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle{display:inline-flex;align-items:center;gap:8px;flex:none;align-self:center;height:46px;min-height:46px;margin:0 0 0 auto;padding:0 14px;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:var(--theme-surface,#fff);color:var(--theme-primary-text,var(--primary,#008cff));font:600 14px/1 var(--body-font,Arial,sans-serif);cursor:pointer;white-space:nowrap}
+.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle+.kiosk-signout{margin-left:8px}
+.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle:hover{background:color-mix(in srgb,var(--primary,#008cff) 8%,var(--theme-surface,#fff))}
+.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle.is-on{border-color:color-mix(in srgb,var(--primary,#008cff) 45%,var(--theme-line,#dce5ed));background:color-mix(in srgb,var(--primary,#008cff) 10%,var(--theme-surface,#fff))}
+.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.kiosk-fullscreen-toggle .kiosk-fs-exit,.kiosk-fullscreen-toggle.is-on .kiosk-fs-enter{display:none}
+.kiosk-fullscreen-toggle.is-on .kiosk-fs-exit{display:inline}
+/* Phones: the search and Sign out share the second row, so the icon-only toggle sits in the empty top-right corner. */
+@media(max-width:720px){.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle{position:absolute;top:8px;right:10px;width:40px;height:40px;min-height:40px;padding:0;margin:0;justify-content:center}.kiosk-fullscreen-toggle .kiosk-fullscreen-label{display:none}.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle+.kiosk-signout{margin-left:0}}
+@media(forced-colors:active){.kiosk-app #app-sidebar.top-navigation>.sidebar-scroll>.kiosk-fullscreen-toggle{border-color:ButtonText;color:ButtonText}}
