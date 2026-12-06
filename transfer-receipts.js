@@ -11,7 +11,7 @@ const timeText=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTim
 const shift=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
 const number=record=>'TR-'+String(record.id).replace(/-/g,'').slice(0,8).toUpperCase();
 // The date (and Monday-starting week) a received transfer's cost is counted in, for both stores.
-function costDates(record){const at=effects.backdatedAt(record)||record.receivedAt;return orderCosts.dates({createdAt:at},par.calendar(par.defaultTimeZone));}
+function costDates(record){const at=effects.costAt(record);return orderCosts.dates({createdAt:at},par.calendar(par.defaultTimeZone));}
 function direction(record,session){return record.from?.id===session.locationId?'out':record.to?.id===session.locationId?'in':null;}
 // Receipt summaries for the session's location (optionally one bundle week), newest first.
 function list(records,session,{weekStart}={}){
