@@ -1,0 +1,27 @@
+/* Install OpStack popup and entry buttons (public/install-app.js). Display only. */
+.install-app-dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--theme-line,#dce5ed);border-radius:18px;background:var(--theme-surface,#fff);color:var(--theme-text,#182b3a);box-shadow:0 24px 60px #0f172a33;overflow:auto}
+.install-app-dialog::backdrop{background:#0f172a66}
+.install-app-heading{display:flex;align-items:center;gap:12px;padding:16px 16px 6px}
+.install-app-heading img{width:40px;height:40px;border-radius:10px;flex:none;box-shadow:0 1px 3px #0f172a26}
+.install-app-heading h2{flex:1;margin:0;font-size:1.1rem}
+.install-app-close{flex:none;width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--theme-line,#dce5ed);border-radius:10px;background:var(--theme-surface,#fff);color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.install-app-body{padding:4px 16px 8px;font-size:.9rem;line-height:1.5}
+.install-app-body>p{margin:6px 0 10px}
+.install-app-steps{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:8px}
+.install-app-step{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:color-mix(in srgb,var(--primary,#008cff) 5%,var(--theme-surface,#fff))}
+.install-app-step strong{display:block;font-size:.92rem}
+.install-app-hint{display:block;font-size:.8rem;color:var(--theme-muted,#5b6b7a)}
+.install-app-number{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand-sheen,none) var(--primary,#008cff);color:var(--theme-on-primary,#fff);font-size:.78rem;font-weight:700}
+.install-app-glyph{display:inline-grid;place-items:center;flex:none;color:var(--theme-primary-text,var(--primary,#008cff))}
+.install-app-glyph svg{display:block}
+.install-app-note{font-size:.78rem;color:var(--theme-muted,#5b6b7a)}
+.install-app-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:4px 0 10px;border:0;border-radius:12px;background:var(--brand-sheen,none) var(--primary,#008cff);color:var(--theme-on-primary,#fff);font-weight:700;cursor:pointer}
+.install-app-primary .install-app-glyph{color:inherit}
+.install-app-actions{display:flex;justify-content:flex-end;padding:8px 16px 16px}
+.install-app-done{min-height:40px;padding:0 18px;border-radius:10px;cursor:pointer}
+.install-app-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:14px auto 0;min-height:40px;padding:0 14px;border:1px solid var(--theme-line,#dce5ed);border-radius:999px;background:var(--theme-surface,#fff);color:var(--theme-primary-text,var(--primary,#008cff));font-weight:600;font-size:.85rem;cursor:pointer}
+.install-app-link[hidden],.install-app-dialog [hidden]{display:none!important}
+.install-app-link-login{display:flex;width:max-content}
+.install-app-link .install-app-glyph svg{width:18px;height:18px}
+@media(max-width:600px){.install-app-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:calc(100dvh - 12px)}}
+@media(forced-colors:active){.install-app-number,.install-app-primary{background:ButtonText;color:ButtonFace}}

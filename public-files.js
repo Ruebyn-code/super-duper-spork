@@ -10,6 +10,7 @@ module.exports={'/live-sync.js':'live-sync.js','/reference-pack.js':'reference-p
   '/favicon.png':'assets/branding/opstack-icon.png',
   '/opstack-print-mark.png':'assets/branding/opstack-print-mark.png',
   '/apple-touch-icon.png':'assets/branding/opstack-icon.png',
+  '/manifest.webmanifest':'manifest.webmanifest','/app-icon-192.png':'assets/branding/opstack-icon-192.png','/app-icon-512.png':'assets/branding/opstack-icon-512.png','/app-icon-maskable-512.png':'assets/branding/opstack-icon-maskable-512.png','/install-app.js':'install-app.js','/install-app.css':'install-app.css',
   '/checklist-phone-frame.png':'assets/branding/checklist-phone-frame.png',
   '/notifications.js':'notifications.js','/notifications.css':'notifications.css','/notification-model.js':'notification-model.js',
   '/equipment':'equipment.html','/equipment.js':'equipment.js','/equipment.css':'equipment.css','/equipment-model.js':'equipment-model.js',

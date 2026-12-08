@@ -5,7 +5,7 @@ const {gzip}=require('node:zlib');
 const {promisify}=require('node:util');
 const compress=promisify(gzip);
 const compressibleFile=/\.(?:js|mjs|css|svg|txt|md|ttf)$/;
-const types={js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',ttf:'font/ttf',txt:'text/plain; charset=utf-8',md:'text/plain; charset=utf-8'};
+const types={js:'text/javascript',mjs:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json',ttf:'font/ttf',txt:'text/plain; charset=utf-8',md:'text/plain; charset=utf-8'};
 
 function acceptsGzip(header=''){
   const encodings=new Map(header.toLowerCase().split(',').map(part=>{

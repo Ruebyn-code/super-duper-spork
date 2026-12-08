@@ -64,3 +64,17 @@ test('setup, sign-in and signed-in pages share the platform icon regardless of c
     }
   }
 });
+
+test('every page can be installed as an app: manifest, Apple home-screen tags and the parent-only install helper',async t=>{
+  const fresh=await fixture(t),{url}=await fixture(t,true);
+  const manifest=await fetch(url+'/manifest.webmanifest');assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/);
+  const data=await manifest.json();assert.equal(data.name,'OpStack');assert.equal(data.display,'standalone');assert.equal(data.start_url,'/');assert.equal(data.scope,'/');
+  for(const icon of data.icons){const response=await fetch(url+icon.src);assert.equal(response.status,200,icon.src);assert.equal(response.headers.get('content-type'),'image/png');const bytes=Buffer.from(await response.arrayBuffer()),[w,h]=icon.sizes.split('x').map(Number);assert.equal(bytes.readUInt32BE(16),w,icon.src);assert.equal(bytes.readUInt32BE(20),h,icon.src);}
+  assert(data.icons.some(icon=>icon.sizes==='192x192')&&data.icons.some(icon=>icon.sizes==='512x512'&&icon.purpose==='any')&&data.icons.some(icon=>icon.purpose==='maskable'));
+  for(const file of ['/install-app.js','/install-app.css'])assert.equal((await fetch(url+file)).status,200,file);
+  const check=(markup,frame=false)=>{assert.match(markup,/<link rel="manifest" href="\/manifest\.webmanifest(\?v=[a-f0-9]+)?">/);for(const tag of ['<meta name="apple-mobile-web-app-capable" content="yes">','<meta name="apple-mobile-web-app-title" content="OpStack">'])assert(markup.includes(tag),tag);assert.equal(/src="\/install-app\.js/.test(markup),!frame,'the install helper runs in the shell, never in content frames');};
+  check(await(await fetch(fresh.url+'/setup')).text());check(await(await fetch(url+'/login')).text());check(await(await fetch(url+'/kiosk')).text());
+  const response=await fetch(url+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Office',password:'test-office-password'})}),Cookie=response.headers.get('set-cookie').split(';')[0];
+  check(await(await fetch(url+'/home',{headers:{Cookie}})).text());
+  check(await(await fetch(url+'/home?__opstack_content=1',{headers:{Cookie,'Sec-Fetch-Dest':'iframe'}})).text(),true);
+});
