@@ -37,6 +37,8 @@ module.exports={'/live-sync.js':'live-sync.js','/reference-pack.js':'reference-p
   '/settings/awards':'award-settings.html',
   '/location-employer-setup.js':'location-employer-setup.js',
   '/location-employer-setup.css':'location-employer-setup.css',
+  '/location-oppos.js':'location-oppos.js',
+  '/location-oppos.css':'location-oppos.css',
   '/award-settings.js':'award-settings.js',
   '/award-settings.css':'award-settings.css',
   '/rostering':'rostering.html',

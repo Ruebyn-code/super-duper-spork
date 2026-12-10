@@ -164,6 +164,32 @@ function createStore(){
   const settled=operation.catch(()=>{});pending.set(file,settled);
   try{return await operation;}finally{if(pending.get(file)===settled)pending.delete(file);}
  }
+ /* Integration writes (OpPOS): set each listed day to its amount, REPLACING the saved value. Days are grouped by week and
+    written through the same per-file queue and atomic write as save(); unchanged weeks keep their revision, so a repeated
+    send changes nothing. No revision check: the till's record wins over earlier manual edits. */
+ async function replaceDays(dir,session,entries){
+  const weeks=new Map();
+  for(const {date,amountCents} of entries){
+   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)invalid('Choose a valid sales date.');
+   if(!Number.isSafeInteger(amountCents)||amountCents<0||amountCents>maximumDailyCents)invalid('Daily sales must be between $0 and $10,000,000.');
+   const index=(new Date(date+'T00:00:00Z').getUTCDay()+6)%7,weekStart=shift(date,-index);if(!weeks.has(weekStart))weeks.set(weekStart,[]);weeks.get(weekStart).push([index,amountCents]);
+  }
+  let changed=false;
+  for(const [weekStart,values] of weeks){
+   const file=path.join(accountFolder(dir,session),weekStart+'.json');
+   const operation=(pending.get(file)||Promise.resolve()).then(async()=>{
+    const previous=await read(dir,session,weekStart),days=[...previous.days];for(const [index,amount] of values)days[index]=amount;
+    if(JSON.stringify(previous.days)===JSON.stringify(days))return false;
+    const record={weekStart,days,revision:(previous.revision||0)+1,accountId:session.id,...(session.locationId?{locationId:session.locationId,recordedBy:session.username}:{}),source:session.source||undefined,updatedAt:new Date().toISOString()};
+    await fs.mkdir(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';
+    try{await fs.writeFile(temp,JSON.stringify(record,null,2),{mode:0o600});await fs.rename(temp,file);}finally{await fs.rm(temp,{force:true});}
+    return true;
+   });
+   const settled=operation.catch(()=>{});pending.set(file,settled);
+   try{if(await operation)changed=true;}finally{if(pending.get(file)===settled)pending.delete(file);}
+  }
+  return{changed,weeks:weeks.size};
+ }
  async function report(dir,session,selectedWeek,{orders=[],now=new Date(),transfers=[]}={}){
   const current=currentWeek(now);if(selectedWeek)week(selectedWeek);
   const starts=[...new Set([selectedWeek||current,current,...[1,2,3,4].map(index=>shift(current,-7*index))])];
@@ -184,7 +210,7 @@ function createStore(){
   return records;
  }
  async function totals(dir,session,{orders=[],now=new Date(),transfers=[]}={}){return homeTotals(await history(dir,session),orders,session,{now,transfers});}
- return {save,saveDay,report,totals,history};
+ return {save,saveDay,replaceDays,report,totals,history};
 }
 // Which completed days of one week feed projections (unusual days left out); read-only markers for Daily sales.
 async function projectionDays(dir,session,weekStart,{now=new Date()}={}){

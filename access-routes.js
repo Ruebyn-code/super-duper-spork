@@ -24,6 +24,7 @@ function apiPermission(url,method){
  if(url.startsWith('/api/products'))return['stock.manage'];
  if(url.startsWith('/api/suppliers'))return['suppliers.manage'];
  if(url==='/api/order-email-template')return['email.manage'];
+ if(/^\/api\/locations\/[^/]+\/oppos$/.test(url))return['sales.edit']; // OpPOS key for a location (oppos-integration.js).
  if(/^\/api\/(accounts|locations)\/[^/]+\/email$/.test(url)||['/api/my-email-settings','/api/delivery-settings','/api/delivery-status'].includes(url))return['email.manage'];
  if(url.startsWith('/api/accounts'))return['users.manage'];
  if(url==='/api/account-invitations')return['users.manage'];

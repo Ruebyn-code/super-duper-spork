@@ -2,6 +2,7 @@ const http=require('node:http'),fs=require('node:fs/promises'),path=require('nod
 const platformStore=require('./opstack-store'),accountEmails=require('./account-email-settings'),invitations=require('./account-invitations');
 const publicFiles=require('./public-files'),newNetworkDefaults=require('./new-network-defaults');
 const monthlyReports=require('./opstack-monthly-reports');
+const oppos=require('./oppos-integration');
 const {supportIdentity,parsedBody}=require('./platform-identity');
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const cookies=req=>Object.fromEntries((req.headers.cookie||'').split(';').map(part=>{const at=part.indexOf('=');return[part.slice(0,at).trim(),part.slice(at+1)];}).filter(([name])=>name));
@@ -14,6 +15,7 @@ function createPlatformServer(root,options,createNetworkServer){
  function actor(entry,network){return{id:'opstack-'+entry.id,username:entry.account.username+' (Opstack)',role:'admin',roleName:'Opstack support',roleLevel:100,csrf:entry.csrf,token:entry.token,version:entry.version,locationId:entry.locations[network.id],companyLocations:entry.companyLocations[network.id]||{},[supportIdentity]:{platformRole:entry.account.role,selectLocation:async(id,check)=>{const location=await check(id);entry.locations[network.id]=id;(entry.companyLocations[network.id]||={})[location.companyId]=id;return id;}}};}
  function service(network){if(!services.has(network.id)){const server=createNetworkServer(store.folder(network),{...options,platformDataDir:root,platformStore:store,network});services.set(network.id,server);}return services.get(network.id);}
  const primary=service({id:'default',slug:'default',name:'Existing network',active:true});
+ const opposMisses=oppos.limiter({max:30,now:options.salesNow||Date.now});
  async function body(req,limit=16000){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>limit)fail('Request is too large.',413);}try{return JSON.parse(raw);}catch{fail('Invalid JSON.');}}
  function trusted(req){if(req.headers['content-type']!=='application/json'||(req.headers.origin&&req.headers.origin!==origin(req)))fail('Invalid request origin or content type.',403);}
  function rate(req,kind,max){return reserveAttempt(kind+':'+req.socket.remoteAddress,max);}
@@ -41,6 +43,15 @@ function createPlatformServer(root,options,createNetworkServer){
    if(options.migrationMode||route==='/healthz')return primary.emit('request',req,res);
    if(route.startsWith('/api/opstack/gocardless/webhook/'))fail('GoCardless has been disconnected.',410);
    const stripeWebhook=route.match(/^\/api\/opstack\/stripe\/webhook\/(sandbox|live)$/);if(stripeWebhook){if(req.method!=='POST')fail('Unsupported webhook action.',405);let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>512000)fail('Webhook is too large.',413);chunks.push(chunk);}await stripe.webhook(stripeWebhook[1],Buffer.concat(chunks),req.headers['stripe-signature']);res.writeHead(204,{'Cache-Control':'no-store'});return res.end();}
+   /* OpPOS sales (oppos-integration.js): the Bearer key names its network, so route it there before any session, cookie or
+      network-selection handling. Unknown or malformed keys get the same 401 whether or not anything exists. */
+   if(route===oppos.ROUTE){
+    res.setHeader('Cache-Control','no-store');if(req.method!=='POST'){res.setHeader('Allow','POST');fail('Send OpPOS sales with POST.',405);}
+    const id=oppos.networkOf(req.headers.authorization),network=id?await store.network(id):null;
+    if(!network||network.id!==id){if(!opposMisses.take(String(req.socket.remoteAddress)))fail('Too many requests with a wrong key. Wait a minute and try again.',429);fail(oppos.KEY_PROBLEM,401);}
+    if(!network.active)fail('This OpStack network is suspended, so sales can\'t be saved. Contact OpStack support.',403);
+    req.opstackNetwork=network;return service(network).emit('request',req,res);
+   }
    if(publicFiles[route]&&!publicFiles[route].endsWith('.html'))return primary.emit('request',req,res);
    if(req.method==='GET'&&url.searchParams.get('platform')==='1'&&(['/logo','/sidebar-logo','/interface-text','/element-overrides','/font-library','/layouts'].includes(route)||(route==='/appearance'&&url.searchParams.get('console')==='1')))return primary.emit('request',req,res);
    const entry=await session(req);

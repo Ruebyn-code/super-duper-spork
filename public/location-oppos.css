@@ -1,0 +1,14 @@
+.location-oppos h3{margin-top:0}
+.location-oppos-intro{margin:0 0 12px;line-height:1.5}
+.location-oppos-facts{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:0 0 14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--primary) 25%,var(--theme-line,#dce5ed));border-radius:8px;background:color-mix(in srgb,var(--primary) 7%,var(--theme-surface,#fff));font-size:13px}
+.location-oppos-facts dt{font-weight:600;color:var(--theme-muted,#526070)}
+.location-oppos-facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.location-oppos-facts .location-oppos-error{color:var(--theme-danger,#b42318)}
+.location-oppos-reveal{margin:0 0 14px;padding:10px 12px;border:1px solid var(--theme-line,#dce5ed);border-radius:8px}
+.location-oppos-reveal label{margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600}
+.location-oppos-key-row{display:flex;gap:8px;align-items:stretch}
+.location-oppos-key{flex:1;min-width:0;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.location-oppos-reveal p{margin:8px 0 0;line-height:1.5}
+.location-oppos-actions{display:flex;flex-wrap:wrap;gap:8px}
+.location-oppos-message{min-height:1.2em;margin:8px 0 0}
+@media (max-width:560px){.location-oppos-facts{grid-template-columns:1fr;gap:2px}.location-oppos-facts dd{margin-bottom:6px}.location-oppos-key-row{flex-direction:column}}

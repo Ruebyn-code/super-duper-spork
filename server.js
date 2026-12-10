@@ -58,7 +58,7 @@ const stockCountUnits=require('./public/stock-count-units');
 const manualPar=require('./manual-par');
 const stockUsage=require('./stock-usage');
 const stockTransfers=require('./stock-transfers');
-const sales=require('./sales'),hourlySales=require('./hourly-sales'),hourlySalesModel=require('./hourly-sales-model');
+const sales=require('./sales'),hourlySales=require('./hourly-sales'),hourlySalesModel=require('./hourly-sales-model');const opposIntegration=require('./oppos-integration');
 const weeklySalesReports=require('./weekly-sales-reports'),weeklySalesImport=require('./weekly-sales-import'),weeklySalesOverview=require('./weekly-sales-overview'),operatingExpenseTypes=require('./operating-expense-types'),operatingExpenseSchedule=require('./operating-expense-schedule');
 const reporting=require('./reporting'),reportingDetails=require('./reporting-details');
 const locations=require('./locations');
@@ -164,6 +164,8 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
   const wastageStore=wastage.createStore(dataDir,{catalogues:catalogueStore,context:async(actor,id)=>companyStore.context(await locationStore.sessionContext(actor,id)),now:salesNow});
   const equipmentStore=equipment.createStore(dataDir,{context:async(actor,id)=>companyStore.context(await locationStore.sessionContext(actor,id)),now:salesNow});
   const salesStore=sales.createStore(),hourlySalesStore=hourlySales.createStore(dataDir,{now:salesNow});
+  // OpPOS sends each store's calendar-day sales with that location's Bearer key (oppos-integration.js, docs/oppos-integration.md).
+  const opposStore=opposIntegration.createStore(dataDir,{networkId:network.id,now:salesNow,salesStore,hourlyStore:hourlySalesStore,locations:id=>locationStore.get(id).catch(()=>null),featureOff:async id=>(await require('./network-features').read(dataDir)).disabled.includes(id),onChange:(url,actor)=>{try{liveChanges.record('POST',url,200,actor);}catch{}}});
   // Per-day projected sales for one week, using the same historical forecast as rosters (aggregates only).
   const dailyProjection=async(actor,weekStart,{promotions=true,withSources=false}={})=>{const projection=await sales.rosterProjection(dataDir,actor,weekStart,{now:new Date(salesNow()),promotions}),result={weekStart,days:projection.daily.map(day=>Number.isSafeInteger(day?.salesCents)?day.salesCents:null)};if(!withSources)return result;
     /* Which saved days each projection uses (weekly-report-first revenue), plus any holiday/promotion adjustment. Read-only. */
@@ -209,6 +211,17 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       if(await marketingSite.serve(req,res,requestUrl)||await serveHelpMedia(req,res,requestUrl)||await publicAssets.serve(req,res,requestUrl))return;
       if(!defaultsMigration)defaultsMigration=newNetworkDefaults.migrate(dataDir,platformDataDir).catch(error=>{defaultsMigration=undefined;throw error;});
       await defaultsMigration;
+      /* OpPOS sales: authenticated only by the location's Bearer key, never by a browser session or CSRF token, and handled
+         before every session, required-reading and kiosk check. It can only replace that location's daily and hourly sales. */
+      if(req.url===opposIntegration.ROUTE){
+        res.setHeader('Cache-Control','no-store');
+        if(req.method!=='POST'){res.setHeader('Allow','POST');fail('Send OpPOS sales with POST.',405);}
+        await locationStore.ensure();
+        return json(200,await opposStore.receive({authorization:req.headers.authorization,ip:req.socket.remoteAddress,input:async()=>{
+          if(!/^application\/json\b/i.test(req.headers['content-type']||''))fail('Send the sales as JSON (Content-Type: application/json).');
+          try{return await body(req,opposIntegration.BODY_LIMIT);}catch(error){if(error.status===413)fail('This send is too large (over 200 KB). Send fewer days at once.');if(error.status===400)fail('The body is not valid JSON.');throw error;}
+        }}));
+      }
       if(req.url==='/accept-invite'){res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');}
       if(req.method==='POST'&&['/api/invitations/inspect','/api/invitations/accept'].includes(req.url)){
         if(req.headers['content-type']!=='application/json'||(req.headers.origin&&req.headers.origin!==requestOrigin(req)))fail('Invalid account setup request.',403);
@@ -533,6 +546,21 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
           record=await salesStore.saveDay(dataDir,session,input);
         }else if(entry?.available)record=await sales.read(dataDir,session,sales.currentWeek(new Date(entry.tradingDate+'T12:00:00Z')));
         return json(200,{checkedAt,locationId:location.locationId,locationName:location.name,entry:entry?{...entry,...(record?{amountCents:record.days[(new Date(entry.tradingDate+'T12:00:00Z').getUTCDay()+6)%7],revision:record.revision}:{})}:null});
+      }
+      /* OpPOS key for one location: status (GET), make or replace (POST, shown once) and remove (DELETE). Needs sales editing
+         and access to that location in the current company; writes need CSRF and are refused on kiosks. */
+      const opposRoute=req.url.match(/^\/api\/locations\/([a-zA-Z0-9-]+)\/oppos$/);
+      if(opposRoute){
+        const target=await locationStore.get(opposRoute[1]),context=await auth.forCompany(session,target.companyId);
+        if(target.companyId!==session.companyId||!canAccessLocation(context,target))fail('Location not found.',404);
+        if(!can(context,'sales.edit'))fail('Sales editing permission is required to manage this location\'s OpPOS key.',403);
+        res.setHeader('Cache-Control','no-store');
+        if(req.method==='GET')return json(200,await opposStore.status(target));
+        if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);
+        if(kioskDevice)fail('OpPOS keys can\'t be managed on a kiosk.',403);
+        if(req.method==='POST'){if(target.archived)fail('Restore this location before making an OpPOS key.',409);return json(201,await opposStore.issue(session,target));}
+        if(req.method==='DELETE')return json(200,await opposStore.remove(target));
+        fail('Unsupported OpPOS key action.',405);
       }
       const supplierDaysRoute=req.url.match(/^\/api\/locations\/([a-zA-Z0-9-]+)\/supplier-delivery-days$/);
       if(supplierDaysRoute){
