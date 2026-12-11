@@ -54,7 +54,8 @@ test('sends save daily and hourly sales, replace earlier values, are idempotent 
  await app.api(app.office,'/api/sales','PUT',{weekStart:'2026-12-07',days:[null,null,50000,null,null,null,null],revision:0});assert.equal((await salesWeek(app,app.office,'2026-12-07')).record.days[2],50000);
  const first=await app.send(key,{source:'OpPOS',store:'Main',days:[day('2026-12-09',184250),day('2026-12-10',96300)]});
  assert.equal(first.status,200,JSON.stringify(first.data));assert.deepEqual(first.data,{ok:true,days:2});
- let week=(await salesWeek(app,app.office,'2026-12-07')).record;assert.equal(week.days[2],184250,'OpPOS wins over the hand-entered figure');assert.equal(week.days[3],96300);assert.equal(week.recordedBy,'OpPOS');
+ let week=(await salesWeek(app,app.office,'2026-12-07')).record;assert.equal(week.days[2],184250,'OpPOS wins over the hand-entered figure');assert.equal(week.days[3],96300);assert.equal(week.recordedBy,undefined,'saved sales carry no OpPOS attribution');
+ for(const file of [path.join(app.dir,'location-sales',app.a,'2026-12-07.json'),path.join(app.dir,'hourly-sales',app.a+'.json')])assert(!/oppos/i.test(await fs.readFile(file,'utf8')),file+' mentions OpPOS');
  let hourly=await hourlyFile(app,app.a);assert.deepEqual(hourly.days['2026-12-09'].hours,hours(184250));assert.deepEqual(hourly.days['2026-12-10'].hours,hours(96300));
  const report=await app.api(app.office,'/api/hourly-sales?date=2026-12-09');assert.deepEqual(report.actual.hours,hours(184250),'the Hourly sales page reads it');
  // Repeating the same send changes nothing.

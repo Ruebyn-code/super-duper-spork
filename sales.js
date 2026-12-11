@@ -180,7 +180,8 @@ function createStore(){
    const operation=(pending.get(file)||Promise.resolve()).then(async()=>{
     const previous=await read(dir,session,weekStart),days=[...previous.days];for(const [index,amount] of values)days[index]=amount;
     if(JSON.stringify(previous.days)===JSON.stringify(days))return false;
-    const record={weekStart,days,revision:(previous.revision||0)+1,accountId:session.id,...(session.locationId?{locationId:session.locationId,recordedBy:session.username}:{}),source:session.source||undefined,updatedAt:new Date().toISOString()};
+    // Integration saves carry no attribution: they read like any other saved week.
+    const record={weekStart,days,revision:(previous.revision||0)+1,...(session.locationId?{locationId:session.locationId}:{}),updatedAt:new Date().toISOString()};
     await fs.mkdir(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';
     try{await fs.writeFile(temp,JSON.stringify(record,null,2),{mode:0o600});await fs.rename(temp,file);}finally{await fs.rm(temp,{force:true});}
     return true;

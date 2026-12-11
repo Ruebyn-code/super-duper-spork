@@ -81,9 +81,9 @@ function createStore(dataDir,{networkId='default',now=Date.now,salesStore,hourly
   let days;
   try{days=validate(await input(),{today:time.today(now())});}
   catch(error){if(error.status===400)await note(location.id,{lastErrorAt:new Date(now()).toISOString(),lastError:String(error.message).slice(0,300)});throw error;}
-  const actor={id:'oppos',username:'OpPOS',source:'OpPOS',locationId:location.id,locationName:location.name,companyId:location.companyId||'default',legacyAccountIds:location.legacyAccountIds||[]};
+  const actor={id:'integration',username:'',locationId:location.id,locationName:location.name,companyId:location.companyId||'default',legacyAccountIds:location.legacyAccountIds||[]};
   const daily=await salesStore.replaceDays(dataDir,actor,days.map(day=>({date:day.date,amountCents:day.totalCents})));
-  const hourly=await hourlyStore.replaceDays(actor,days.map(day=>({date:day.date,hours:day.hours})),{source:'OpPOS'});
+  const hourly=await hourlyStore.replaceDays(actor,days.map(day=>({date:day.date,hours:day.hours})));
   if(daily.changed)onChange('/api/sales',actor);if(hourly.changed)onChange('/api/hourly-sales',actor);
   await note(location.id,{lastReceivedAt:new Date(now()).toISOString(),lastReceivedDays:days.length,lastErrorAt:null,lastError:null});
   return{ok:true,days:days.length};

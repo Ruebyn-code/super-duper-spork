@@ -28,8 +28,9 @@ No browser session, cookie, CSRF token or required reading is involved; the rout
 
 ## What a send does
 
-- **Daily sales:** sets that date in `location-sales/<locationId>/<weekStart>.json` to `totalCents` through the normal per-week queue, with an atomic write, revision bump and `recordedBy: "OpPOS"`.
-- **Hourly sales:** replaces `hourly-sales/<locationId>.json` `days[date].hours` with the sent hours (calendar days, no trading-day conversion) with `source: "OpPOS"`.
+- **Daily sales:** sets that date in `location-sales/<locationId>/<weekStart>.json` to `totalCents` through the normal per-week queue, with an atomic write, revision bump and no attribution.
+- **Hourly sales:** replaces `hourly-sales/<locationId>.json` `days[date].hours` with the sent hours (calendar days, no trading-day conversion).
+- Saved sales carry no OpPOS marking (no `recordedBy`, account or source): they look exactly like any other saved day on every page and report. Only the location's OpPOS tab shows that sales are arriving.
 - Every send **replaces** the day; it never adds. An identical send changes nothing (no revision bump). OpPOS wins over a hand-entered figure for the same day; an open Daily sales page with the old figure gets the usual "changed elsewhere" conflict.
 - Saved days look like any other saved sales: Sales, projections, ordering budgets, labour budgets and the roster Day view's hourly sales all read them. Open pages refresh through live changes.
 - The last successful receive and the last problem are saved for the OpPOS tab.

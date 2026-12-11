@@ -53,11 +53,11 @@ function createStore(dir,{now=Date.now}={}){
  /* Integration writes (OpPOS): REPLACE each listed calendar day's 24 hourly amounts. Uses the same per-file queue, atomic
     write and revision bump as imports, without the manual import's trading-hours hash, preview or trading-day conversion.
     Unchanged days are left alone, so a repeated send changes nothing and keeps the revision. */
- async function replaceDays(actor,days,{source='integration'}={}){
+ async function replaceDays(actor,days){
   for(const day of days){if(!model.validDate(day.date))fail('Choose an hourly sales date from 2000 to 2099.');if(!Array.isArray(day.hours)||day.hours.length!==24||day.hours.some(value=>!Number.isSafeInteger(value)||value<0))fail('Hourly sales need 24 whole-cent amounts.');}
   const target=file(dir,actor),task=(queues.get(target)||Promise.resolve()).then(async()=>{
    const state=await read(dir,actor);let changed=0;
-   for(const day of days){const saved=state.days[day.date]?.hours;if(JSON.stringify(saved)===JSON.stringify(day.hours))continue;state.days[day.date]={hours:[...day.hours],updatedAt:new Date(now()).toISOString(),source};changed++;}
+   for(const day of days){const saved=state.days[day.date]?.hours;if(JSON.stringify(saved)===JSON.stringify(day.hours))continue;state.days[day.date]={hours:[...day.hours],updatedAt:new Date(now()).toISOString()};changed++;}
    if(!changed)return{changed:false,revision:state.revision};
    if(Object.keys(state.days).length>10000)fail('This location has reached the hourly history limit.');
    state.revision++;await fs.mkdir(path.dirname(target),{recursive:true});const temporary=target+'.'+crypto.randomUUID()+'.tmp';try{await fs.writeFile(temporary,JSON.stringify(state),{mode:0o600});await fs.rename(temporary,target);}finally{await fs.rm(temporary,{force:true});}
