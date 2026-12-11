@@ -33,6 +33,7 @@ No browser session, cookie, CSRF token or required reading is involved; the rout
 - Saved sales carry no OpPOS marking (no `recordedBy`, account or source): they look exactly like any other saved day on every page and report. Only the location's OpPOS tab shows that sales are arriving.
 - Every send **replaces** the day; it never adds. An identical send changes nothing (no revision bump). OpPOS wins over a hand-entered figure for the same day; an open Daily sales page with the old figure gets the usual "changed elsewhere" conflict.
 - Saved days look like any other saved sales: Sales, projections, ordering budgets, labour budgets and the roster Day view's hourly sales all read them. Open pages refresh through live changes.
+- Home's Your work Daily sales card shows the day's saved figure as "$… so far" all day, before its entry window opens (the window and editing rules are unchanged).
 - The last successful receive and the last problem are saved for the OpPOS tab.
 
 Code: `oppos-integration.js`, `sales.js` `replaceDays`, `hourly-sales.js` `replaceDays`, `server.js`, `opstack-router.js`, `public/location-oppos.js`. Tests: `oppos-integration.test.js`.

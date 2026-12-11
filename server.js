@@ -544,7 +544,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
           if(!input||typeof input!=='object'||Array.isArray(input))fail('Enter a daily sales amount.');
           if(!entry?.available||input.date!==entry.tradingDate)fail('The Home sales entry period has changed. Open Daily sales to enter another date.',409);
           record=await salesStore.saveDay(dataDir,session,input);
-        }else if(entry?.available)record=await sales.read(dataDir,session,sales.currentWeek(new Date(entry.tradingDate+'T12:00:00Z')));
+        }else if(entry)record=await sales.read(dataDir,session,sales.currentWeek(new Date(entry.tradingDate+'T12:00:00Z')));
         return json(200,{checkedAt,locationId:location.locationId,locationName:location.name,entry:entry?{...entry,...(record?{amountCents:record.days[(new Date(entry.tradingDate+'T12:00:00Z').getUTCDay()+6)%7],revision:record.revision}:{})}:null});
       }
       /* OpPOS key for one location: status (GET), make or replace (POST, shown once) and remove (DELETE). Needs sales editing

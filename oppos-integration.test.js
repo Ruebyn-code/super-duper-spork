@@ -4,7 +4,7 @@ const password='oppos-test-password-long';
 // 11:00 Melbourne on Thursday 10 Dec 2026 (00:00 UTC).
 async function fixture(t,now='2026-12-10T00:00:00Z'){
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'opstack-oppos-'));await saveAdmin(dir,'Office',password);let time=Date.parse(now);
- const server=createServer(dir,{salesNow:()=>time,reportScheduler:false,stripeScheduler:false});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ const server=createServer(dir,{salesNow:()=>time,locationNow:()=>time,reportScheduler:false,stripeScheduler:false});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  t.after(async()=>{await new Promise(r=>server.close(r));await fs.rm(dir,{recursive:true,force:true});});
  async function request(actor,url,method='GET',body,headers={}){const r=await fetch(base+url,{method,headers:{'Content-Type':'application/json',...actor?.headers,...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})});let data=null;try{data=await r.json();}catch{}return{status:r.status,data};}
  async function api(actor,url,method='GET',body){const r=await request(actor,url,method,body);assert(r.status>=200&&r.status<300,method+' '+url+' '+r.status+' '+JSON.stringify(r.data));return r.data;}
@@ -119,4 +119,12 @@ test('each key is limited to 60 sends a minute',async t=>{
 test('validation helper matches the OpPOS contract',()=>{
  assert.deepEqual(oppos.validate({days:[day('2026-12-10',96300),day('2026-12-09',184250)]},{today:'2026-12-10'}).map(d=>d.date),['2026-12-09','2026-12-10']);
  assert.equal(oppos.networkOf('Bearer opk.net-1.'+'a'.repeat(43)),'net-1');assert.equal(oppos.networkOf('Bearer nope'),null);
+});
+
+test('the Home daily sales card shows the figure OpPOS sent before its entry window opens',async t=>{
+ const app=await fixture(t),{key}=await app.api(app.office,'/api/locations/'+app.a+'/oppos','POST',{});
+ await app.api(app.office,'/api/locations/'+app.a,'PUT',{name:app.office.session.locationName||'Main',tradingHours:Array.from({length:7},()=>({open:'10am',close:'9pm'}))});
+ let card=(await app.api(app.office,'/api/home-daily-sales')).entry;assert.equal(card.available,false,'11 am is before the window');assert.equal(card.amountCents,null);
+ assert.equal((await app.send(key,{days:[day('2026-12-10',45600)]})).status,200);
+ card=(await app.api(app.office,'/api/home-daily-sales')).entry;assert.equal(card.tradingDate,'2026-12-10');assert.equal(card.available,false);assert.equal(card.amountCents,45600);
 });
