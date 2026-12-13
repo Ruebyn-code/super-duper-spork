@@ -10,9 +10,9 @@ test('intelligence palette and tint limits reject arbitrary styling and retain t
 });
 test('every intelligence palette and tint depth keeps labels and typed text readable through the gradient and shimmer in both themes',()=>{
  for(const palette of model.palettes)for(const dark of [false,true])for(let tintDepth=100;tintDepth<=160;tintDepth+=10){
-  const value=model.variables({palette:palette.id,tintDepth},dark),stops=[...value['--ai-tint'].matchAll(/(#[0-9a-fA-F]{6})([0-9a-fA-F]{2})/g)].map(m=>[...rgb(m[1]),parseInt(m[2],16)/255]),surface=rgb(dark?'#142133':'#ffffff');
+  const value=model.variables({palette:palette.id,tintDepth},dark),stops=[...value['--ai-tint'].matchAll(/(#[0-9a-fA-F]{6})([0-9a-fA-F]{2})/g)].map(m=>[...rgb(m[1]),parseInt(m[2],16)/255]),surface=rgb(dark?'#171d26':'#ffffff');
   for(let n=0;n<=200;n++){const position=n/200*(stops.length-1),index=Math.min(stops.length-2,Math.floor(position)),fraction=position-index,stop=stops[index].map((v,i)=>v*(1-fraction)+stops[index+1][i]*fraction),background=stop.slice(0,3).map((v,i)=>v*stop[3]+surface[i]*(1-stop[3]));
-   for(const opacity of [0,18/255])for(const text of [value['--ai-text'],dark?'#e7edf6':'#182b3a'])assert(contrast(rgb(text),background.map(v=>v*(1-opacity)+255*opacity))>=4.5,`${palette.id} ${dark?'dark':'light'} ${tintDepth}% has insufficient contrast`);
+   for(const opacity of [0,18/255])for(const text of [value['--ai-text'],dark?'#e9eef5':'#182b3a'])assert(contrast(rgb(text),background.map(v=>v*(1-opacity)+255*opacity))>=4.5,`${palette.id} ${dark?'dark':'light'} ${tintDepth}% has insufficient contrast`);
   }
  }
 });

@@ -1,27 +1,28 @@
 :root{color-scheme:light}
 html[data-theme=dark]{
  color-scheme:dark;
- --theme-canvas:#0b1320;
- --theme-image-shade:#0b1320c7;
- --theme-surface:#142133;
- --theme-surface-raised:#1b2b40;
- --theme-surface-glass:#142133f2;
- --theme-text:#e7edf6;
- --theme-muted:#acbbce;
- --theme-line:#30445d;
+ --theme-canvas:#0f141b;
+ --theme-image-shade:#0f141bc7;
+ --theme-surface:#171d26;
+ --theme-surface-raised:#202834;
+ --theme-surface-glass:#171d26f2;
+ --theme-text:#e9eef5;
+ --theme-muted:#a7b2c1;
+ --theme-line:#2e3846;
  --theme-primary-text:color-mix(in srgb,var(--primary) 48%,#fff);
  --theme-secondary-text:color-mix(in srgb,var(--secondary) 55%,#fff);
- --theme-primary-soft:color-mix(in srgb,var(--primary) 17%,#142133);
- --theme-danger-soft:#381f2b;
- --theme-success-soft:#15332c;
- --theme-warning-soft:#362c20;
+ --theme-primary-soft:color-mix(in srgb,var(--primary) 18%,#171d26);
+ --theme-danger-soft:#3a1f25;
+ --theme-success-soft:#16312a;
+ --theme-warning-soft:#372c1d;
  --theme-danger-text:#ff8b9b;
  --theme-success-text:#70dfb2;
  --theme-warning-text:#f6cc86;
  --surface:var(--theme-surface);
  --line:var(--theme-line);
  --muted:var(--theme-muted);
- --panel-shadow:0 4px 24px #0003;
+ --panel-shadow:0 1px 0 #ffffff08 inset,0 6px 24px #00000059;
+ scrollbar-color:#3b4656 #0f141b;
 }
 .theme-toggle .theme-state{margin-left:auto;font:11px Arial,sans-serif;color:var(--muted);padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--primary) 9%,var(--surface,#fff))}
 .theme-toggle[aria-checked=true] .theme-state{color:var(--theme-primary-text,var(--primary));background:color-mix(in srgb,var(--primary) 18%,var(--surface,#fff))}
@@ -30,6 +31,11 @@ html[data-theme=dark]{
 .auth-theme-toggle{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:34px;height:34px;padding:7px;margin:0;border:1px solid var(--line,#dce5ed);border-radius:10px;background:var(--surface,#fff);color:var(--theme-primary-text,var(--primary))}
 .auth-theme-toggle svg{width:19px;height:19px}
 .auth-theme-toggle .icon-detail{stroke:var(--secondary)}
-html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#94a7bd;opacity:1}
-html[data-theme=dark] ::selection{background:color-mix(in srgb,var(--primary) 55%,#142133);color:#fff}
+html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#8995a6;opacity:1}
+html[data-theme=dark] ::selection{background:color-mix(in srgb,var(--primary) 55%,#171d26);color:#fff}
+/* Weekly report profit text keeps readable contrast on dark cards. */
+html[data-theme=dark] .weekly-profit-card{--profit-text:#b6c2d0}
+html[data-theme=dark] .weekly-profit-card[data-profit-state=profit]{--profit-text:#74dca0}
+html[data-theme=dark] .weekly-profit-card[data-profit-state=loss]{--profit-text:#ff9488}
+html[data-theme=dark] .weekly-profit-card[data-profit-state=break-even]{--profit-text:#f2cd5c}
 @media print{html[data-theme=dark]{color-scheme:light!important;--theme-image-shade:transparent;--theme-canvas:#fff;--theme-surface:#fff;--theme-surface-raised:#f4f6f8;--theme-surface-glass:#fff;--theme-text:#182b3a;--theme-muted:#526574;--theme-line:#ccd5df;--theme-primary-text:var(--primary);--theme-secondary-text:var(--secondary);--theme-primary-soft:#eef5fb;--theme-danger-soft:#fff0f0;--theme-success-soft:#eefaf3;--theme-warning-soft:#fff6e5;--theme-danger-text:#b42318;--theme-success-text:#15803d;--theme-warning-text:#875c0a}.auth-theme-toggle,.theme-toggle{display:none!important}}
