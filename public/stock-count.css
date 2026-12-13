@@ -184,3 +184,14 @@
 @media(min-width:701px){.count-groups-dialog .location-select-trigger{min-height:32px!important;padding-top:4px!important;padding-bottom:4px!important;font-size:.82rem}}
 .count-groups-dialog .count-groups-tools>:not(.count-groups-search),.count-groups-dialog .count-groups-tools>:not(.count-groups-search) .location-select-trigger{min-width:0!important;box-sizing:border-box}
 @media(max-width:700px){.count-groups-dialog .count-groups-tools>:not(.count-groups-search){flex:0 0 42%;max-width:42%}}
+
+/* Clear draft confirmation popup. */
+.count-clear-dialog{width:min(380px,calc(100vw - 32px));padding:20px;border:1px solid var(--theme-line,#dce5ed);border-radius:16px;background:var(--theme-surface,#fff);color:var(--theme-text,#182b3a);box-shadow:0 12px 32px #14243b26,0 32px 90px #14243b33}
+.count-clear-dialog::backdrop{background:#0f172a66}
+.count-clear-dialog h2{margin:0 0 8px;font-size:18px}
+.count-clear-dialog p{margin:0 0 18px;font-size:14px;line-height:1.5;color:var(--theme-muted,#526574)}
+.count-clear-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.count-clear-actions button{min-height:40px;padding:8px 16px;margin:0}
+.count-clear-dialog .count-clear-confirm{border-color:#b42318;background:#b42318;color:#fff;font-weight:700}
+.count-clear-dialog .count-clear-confirm:hover{background:#912018}
+@media(forced-colors:active){.count-clear-dialog .count-clear-confirm{border-color:ButtonText}}
