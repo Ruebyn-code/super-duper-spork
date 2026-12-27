@@ -50,7 +50,9 @@ The **Monthly report** shows full-month recurring estimates for Stripe-linked lo
 - The shared account sender remains in `DATA_DIR/account-email-settings.json`; platform appearance remains in `DATA_DIR/platform-appearance/`.
 - Back up the **entire** persistent data directory, including those folders. Keep a single application replica with the existing file storage design.
 
-Platform login, account changes, network opens and support API mutations are logged under **Activity**. Logs include the Opstack identity, network, action, timestamp and response status, excluding passwords, keys, request bodies and setup tokens. Disabling or changing an Opstack account invalidates its active sessions immediately. Platform and network sign-in sessions are memory-only and require signing in again after an app restart.
+Platform login, account changes, network opens and support API mutations are logged under **Activity**. Logs include the Opstack identity, network, action, timestamp and response status, excluding passwords, keys, request bodies and setup tokens. Disabling or changing an Opstack account invalidates its active sessions immediately. Platform and network sign-ins survive an app restart ([sign-in sessions](sign-in-sessions.md)); an opened support view of a network does not.
+
+Owners also have **Errors**, listing unexpected failures across every network with an email alert. See [error log](error-log.md).
 
 Automated tests use temporary directories and simulated email responses. They do not send real invitations or modify Railway production data.
 

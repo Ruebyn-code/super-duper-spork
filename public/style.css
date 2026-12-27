@@ -213,6 +213,14 @@ label{font-size:12px;line-height:1.5}
 .authentication-page .login-page h1{font-size:36px;margin-top:12px;margin-bottom:12px}
 .authentication-page .login-page p{font-size:13px}
 .authentication-page .submit{margin-top:26px}
+.authentication-page .login-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-top:14px;font:14px/1.4 Arial,sans-serif}
+.authentication-page .login-options .login-remember{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;min-height:32px;cursor:pointer}
+.authentication-page .login-options input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--primary)}
+.authentication-page .login-options a{color:var(--theme-primary-text,var(--primary));padding:6px 0}
+.authentication-page .login-page .login-remember-hint{display:none;order:3;flex:1 0 100%;margin:0;font-size:12px}
+.authentication-page .login-options:has(input:checked) .login-remember-hint{display:block}
+.authentication-page .login-options a{order:2}.authentication-page .login-options+details{margin-top:12px}
+@media(max-width:480px){.authentication-page .login-page .login-remember-hint{order:1}}
 
 @media(max-width:950px){
   .app-page main{padding-left:24px;padding-right:24px}

@@ -199,3 +199,9 @@ body.opstack-console .console-billing-network-plan{display:grid;grid-template-co
 body.opstack-console .console-billing-network-plan[hidden]{display:none}
 body.opstack-console .console-billing-network-plan>small{grid-column:1/-1}
 @media (max-width:560px){body.opstack-console .console-billing-network-plan{grid-template-columns:1fr}body.opstack-console .console-billing-network-head{flex-direction:column;align-items:flex-start}body.opstack-console .console-billing-network-actions{justify-content:flex-start}}
+/* Errors: one card per cause, with the technical details folded away. */
+body.opstack-console .console-errors-settings{padding:14px 18px;margin-bottom:18px}
+body.opstack-console .console-errors-settings p{margin:4px 0 0}
+body.opstack-console .console-error p{margin:0;overflow-wrap:anywhere}
+body.opstack-console .console-error summary{cursor:pointer;font-size:13px;color:var(--cx-muted)}
+body.opstack-console .console-error pre{margin:8px 0 0;padding:10px;max-height:220px;overflow:auto;border-radius:8px;background:var(--cx-raised);color:var(--cx-text);font-size:12px;line-height:1.5}

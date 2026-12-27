@@ -41,6 +41,7 @@ automatically.
 - State lives in the network's private `notification-state.json` (0600), keyed by account: read
   markers (newest 3,000 kept) and muted types. Preferences never affect other accounts or features.
 - Desktop alerts use the browser Notification API after explicit permission; the on/off choice is
-  stored in that browser only, and alerts appear only while OpStack is open in a hidden tab.
+  stored in that browser only, and alerts appear only while OpStack is open in a hidden tab. They are
+  replaced by [phone alerts](phone-alerts.md), which work while OpStack is closed, on devices with those on.
 
 Tests: `notifications.test.js`. Help guide: `notifications`.

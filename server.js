@@ -97,12 +97,12 @@ function validateOrder(body, menu, requester = '') {
   const supplierNotes=supplierOrderNotes.normalize(body.supplierNotes,items);
   return {id:crypto.randomUUID(),name:requesterName.trim(),phone:typeof body.phone === 'string' ? body.phone.trim() : '',notes:typeof body.notes === 'string' ? body.notes.slice(0,500) : '',...(Object.keys(supplierNotes).length?{supplierNotes}:{}),items,total:items.reduce((sum,i)=>sum+i.price*i.quantity,0),createdAt:new Date().toISOString(),pricePending:items.some(i=>i.price===null),status:'requested',location:typeof body.location === 'string' ? body.location.slice(0,200) : ''};
 }
-function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicationsNow=Date.now,rosteringNow=Date.now,transfersNow=Date.now,salesNow=Date.now,invitationNow=Date.now,passwordNow=Date.now,signingNow=invitationNow,locationNow=Date.now,kioskNow=Date.now,publicOrigin='',migrationMode=false,platformDataDir=dataDir,platformStore,network={id:'default',name:'Existing network'}}={}) {
+function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicationsNow=Date.now,rosteringNow=Date.now,transfersNow=Date.now,salesNow=Date.now,invitationNow=Date.now,passwordNow=Date.now,signingNow=invitationNow,locationNow=Date.now,kioskNow=Date.now,publicOrigin='',migrationMode=false,platformDataDir=dataDir,platformStore,sessionNow=Date.now,reportError=()=>null,pushSender,pushDelay,network={id:'default',name:'Existing network'}}={}) {
   publicOrigin=appOrigin(publicOrigin);
   const requestOrigin=req=>publicOrigin||`http${req.socket.encrypted?'s':''}://${req.headers.host}`;
   const secureCookie=req=>publicOrigin?publicOrigin.startsWith('https://'):Boolean(req.socket.encrypted);
   const photoStore=profilePhotos.createStore(dataDir);
-  const auth=createAuth(dataDir,{clockNow:rosteringNow,invitationNow,passwordNow,emailRoot:platformDataDir}),invitationAttempts=new Map();
+  const auth=createAuth(dataDir,{clockNow:rosteringNow,invitationNow,passwordNow,sessionNow,emailRoot:platformDataDir,onError:error=>reportError(error,{source:'Saving sign-ins'})}),invitationAttempts=new Map();
   const locationStore=locations.createStore(dataDir,auth);
   const companyStore=companies.createStore(dataDir,locationStore,{defaultsRoot:platformDataDir});
   const liveChanges=require('./live-changes').create();
@@ -181,8 +181,12 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
   // Notification centre sources reuse existing permission-checked readers; reads never write.
   checklistExtrasStore=require('./checklist-extras').createStore(dataDir,{ops:opsStore,people:()=>auth.directory(),shifts:(actor,date)=>rosteringStore.publishedOn(actor,date),now:communicationsNow});
   const promotionStore=promotions.createStore(dataDir,{locations:()=>locationStore.list(),now:salesNow,actuals:(actor,starts)=>sales.projectionRecords(dataDir,actor,starts),projection:(actor,weekStart)=>dailyProjection(actor,weekStart,{promotions:false}),catalogue:companyId=>catalogueStore.read(companyId),salesOn:async()=>!(await require('./network-features').read(dataDir)).disabled.includes('sales')});
-  const notificationStore=require('./notifications').createStore(dataDir,{now:communicationsNow,sources:{personal:actor=>homePersonal.read(actor),rostering:actor=>rosteringStore.notificationFeed(actor),ops:actor=>opsStore.list(actor),equipment:actor=>equipmentStore.list(actor),transfers:actor=>transferStore.homePending(actor),reports:actor=>reportStore.list(actor),promotions:actor=>promotionStore.today(actor),checklistExtras:actor=>checklistExtrasStore.notices(actor),knowledge:actor=>libraryStore.notices(actor),
+  const notificationStore=require('./notifications').createStore(dataDir,{now:communicationsNow,sources:{personal:(actor,options)=>homePersonal.read(actor,{},options),rostering:actor=>rosteringStore.notificationFeed(actor),ops:actor=>opsStore.list(actor),equipment:actor=>equipmentStore.list(actor),transfers:actor=>transferStore.homePending(actor),reports:actor=>reportStore.list(actor),promotions:actor=>promotionStore.today(actor),checklistExtras:actor=>checklistExtrasStore.notices(actor),knowledge:actor=>libraryStore.notices(actor),
    dailySales:async actor=>{const now=locationNow(),location=await locationStore.status(actor.locationId,now);if(!location||/^\s*head\s+office\s*$/i.test(location.name||''))return null;const entry=locationHoursModel.salesEntry(location.tradingHours,now);if(!entry?.available)return null;const record=await sales.read(dataDir,actor,sales.currentWeek(new Date(entry.tradingDate+'T12:00:00Z'))),amount=record?.days?.[(new Date(entry.tradingDate+'T12:00:00Z').getUTCDay()+6)%7];return amount===null||amount===undefined?{tradingDate:entry.tradingDate,locationName:location.name}:null;}}});
+  const pushAlerts=require('./push-alerts').createStore(dataDir,{now:communicationsNow,delay:pushDelay,sender:pushSender||require('./web-push').createSender({file:path.join(platformDataDir,'opstack','push-keys.json'),fetchImpl}),onError:error=>reportError(error,{source:'Phone alerts'}),sources:{
+   accounts:()=>auth.alertAccounts(),muted:actor=>notificationStore.muted(actor),collect:(actor,options)=>notificationStore.collect(actor,options),readingDue:async actor=>(await communicationStore.required(actor)).due.length>0,
+   // The same account context as a signed-in request at each of the person's active locations, their usual one first.
+   places:async account=>{const open=(await locationStore.accessible(account,{allCompanies:true})).sort((a,b)=>Number(b.id===account.locationId)-Number(a.id===account.locationId)),places=[];for(const location of open.slice(0,30))places.push(await companyStore.context(await locationStore.sessionContext(account,location.id)));return places;}}});
   const homeInsights=require('./home-insights').createReader({dir:dataDir,locations:actor=>locationStore.accessible(actor,{allCompanies:true}),context:async(actor,id)=>companyStore.context(await locationStore.sessionContext(actor,id)),history:()=>usageHistory(dataDir),salesStore,weekly:weeklySalesReportStore,ops:opsStore,now:communicationsNow});
   const reportStore=scheduledReports.createStore(dataDir,{sources:reportSources,ai:aiStore,auth,locations:locationStore,now:communicationsNow,fetchImpl,origin:publicOrigin,isActive:async()=>!platformStore||Boolean((await platformStore.network(network.id))?.active)});
   const manualParStore=manualPar.createStore();
@@ -222,11 +226,11 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
           try{return await body(req,opposIntegration.BODY_LIMIT);}catch(error){if(error.status===413)fail('This send is too large (over 200 KB). Send fewer days at once.');if(error.status===400)fail('The body is not valid JSON.');throw error;}
         }}));
       }
-      if(req.url==='/accept-invite'){res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');}
-      if(req.method==='POST'&&['/api/invitations/inspect','/api/invitations/accept'].includes(req.url)){
+      if(['/accept-invite','/reset-password'].includes(req.url)){res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');}
+      if(req.method==='POST'&&['/api/invitations/inspect','/api/invitations/accept','/api/password-reset/inspect','/api/password-reset/complete'].includes(req.url)){
         if(req.headers['content-type']!=='application/json'||(req.headers.origin&&req.headers.origin!==requestOrigin(req)))fail('Invalid account setup request.',403);
         const key=req.socket.remoteAddress,now=Date.now();let rate=invitationAttempts.get(key);if(!rate||rate.until<=now){rate={count:0,until:now+15*60000};invitationAttempts.set(key,rate);}if(rate.count>=40)fail('Too many setup attempts. Try again in 15 minutes.',429);
-        try{const input=await body(req,9000),result=req.url.endsWith('/inspect')?await auth.invitationInfo(input?.token):await auth.acceptInvitation(input);invitationAttempts.delete(key);return json(200,result);}catch(error){if(error.status>=400&&error.status<500)rate.count++;throw error;}
+        try{const input=await body(req,9000),resetting=req.url.startsWith('/api/password-reset/'),result=resetting?req.url.endsWith('/inspect')?await auth.passwordResetInfo(input?.token):await auth.completePasswordReset(input):req.url.endsWith('/inspect')?await auth.invitationInfo(input?.token):await auth.acceptInvitation(input);invitationAttempts.delete(key);return json(200,result);}catch(error){if(error.status>=400&&error.status<500)rate.count++;throw error;}
       }
       if(req.url==='/api/setup'&&req.method==='POST'){
         if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))fail('First-time setup must be opened on the computer running the app.',403);
@@ -234,7 +238,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         const account=await auth.setup(await body(req));await locationStore.ensure(true);return json(201,(await auth.list()).find(saved=>saved.id===account.id));
       }
       if(req.method==='GET'&&req.url==='/admin/login'){res.writeHead(303,{Location:'/login'});return res.end();}
-      if(req.method==='GET'&&['/login','/setup','/accept-invite','/admin/appearance/signin','/admin/appearance/setup'].includes(req.url)&&requestUrl.searchParams.has('company')){res.writeHead(303,{Location:req.url});return res.end();}
+      if(req.method==='GET'&&['/login','/setup','/accept-invite','/reset-password','/admin/appearance/signin','/admin/appearance/setup'].includes(req.url)&&requestUrl.searchParams.has('company')){res.writeHead(303,{Location:req.url});return res.end();}
       if(req.method==='GET'&&req.url==='/login'&&!await auth.configured()&&!await platformStore?.enabled()){res.writeHead(303,{Location:'/setup'});return res.end();}
       if(req.method==='GET'&&req.url==='/setup'&&await auth.configured()){res.writeHead(303,{Location:'/login'});return res.end();}
       await locationStore.ensure();await companyStore.ensure();
@@ -273,13 +277,13 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       }
       let session=kioskCookie?kioskStaff?.actor||null:req.url==='/kiosk'?null:await companyStore.context(await locationStore.sessionContext(await auth.session(req),req.headers['x-location-id']));
       /* Cross-device live updates: successful saves record only a topic and company/location (live-changes.js). */
-      if(session&&!['GET','HEAD','OPTIONS'].includes(req.method)&&req.url.startsWith('/api/'))res.once('finish',()=>{try{liveChanges.record(req.method,req.url,res.statusCode,session);}catch{}});
+      if(session&&!['GET','HEAD','OPTIONS'].includes(req.method)&&req.url.startsWith('/api/'))res.once('finish',()=>{try{liveChanges.record(req.method,req.url,res.statusCode,session);pushAlerts.changed(req.method,req.url,res.statusCode);}catch{}});
       if(req.method==='GET'&&requestUrl.pathname==='/api/live-changes'){if(!session)fail('Sign-in required.',401);res.setHeader('Cache-Control','no-store');return json(200,liveChanges.since(requestUrl.searchParams.get('since'),session));}
       const setupTask=requestUrl.searchParams.get('__opstack_setup');
       if(req.url==='/location-setup-step'&&!setupTask)fail('Open this editor from the location setup popup.',400);
       if(setupTask){if(!session)fail('Sign-in required.',401);if(req.method!=='GET'||!embeddedContent)fail('Open this editor from the setup popup.',400);const target=requestUrl.searchParams.get('setupLocation');if(kioskCookie&&target!==kioskDevice.locationId)fail('This kiosk is assigned to another location.',403);session=await companyStore.context(await locationStore.sessionContext(session,target));await locationSetupStore.editor(session,target,setupTask,req.url);}
       const customisationRoutes=['/logo','/sidebar-logo','/appearance','/interface-text','/element-overrides','/font-library','/api/logo','/api/sidebar-logo','/api/settings','/api/fonts','/api/interface-text','/api/element-overrides','/layouts','/api/layout','/api/home-dashboard','/api/home-greeting'];
-      const authPage=['/login','/setup','/accept-invite','/admin/appearance/signin','/admin/appearance/setup'].includes(req.url),fontAsset=req.url.startsWith('/uploaded-fonts/'),settingsPage=['/admin/settings','/settings'].includes(req.url);
+      const authPage=['/login','/setup','/accept-invite','/reset-password','/admin/appearance/signin','/admin/appearance/setup'].includes(req.url),fontAsset=req.url.startsWith('/uploaded-fonts/'),settingsPage=['/admin/settings','/settings'].includes(req.url);
       const platformAppearance=authPage||((customisationRoutes.includes(req.url)||fontAsset||settingsPage)&&(req.headers['x-app-appearance']==='platform'||requestUrl.searchParams.get('platform')==='1'));
       const sharedAppearance=platformAppearance&&(settingsPage||req.url.startsWith('/admin/appearance/')||requestUrl.searchParams.get('console')==='1'||req.headers['x-opstack-shared-appearance']==='1');
       const platformWrite=platformAppearance&&((req.url.startsWith('/api/')&&customisationRoutes.includes(req.url))||settingsPage||req.url.startsWith('/admin/appearance/'));
@@ -322,7 +326,7 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       if(req.method==='POST'&&req.url==='/api/login'){
         if(req.headers.origin&&req.headers.origin!==requestOrigin(req))fail('Invalid request origin.',403);
         const input=await body(req),loggedIn=await auth.login(req,input);
-        res.setHeader('Set-Cookie',[...(res.getHeader('Set-Cookie')||[]),`admin_session=${loggedIn.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${secureCookie(req)?'; Secure':''}`]);
+        res.setHeader('Set-Cookie',[...(res.getHeader('Set-Cookie')||[]),`admin_session=${loggedIn.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${loggedIn.maxAge}${secureCookie(req)?'; Secure':''}`]);
         return json(200,{role:loggedIn.role});
       }
       const privatePages=privatePageList;
@@ -407,13 +411,14 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
       if(await wastage.route({req,res,url:req.url,params:requestUrl.searchParams,session,store:wastageStore,body,json}))return;
       if(await equipment.route({req,res,url:req.url,session,store:equipmentStore,body,json}))return;
       if(await promotions.route({req,res,url:req.url,params:requestUrl.searchParams,session,store:promotionStore,body,json}))return;
+      if(await require('./push-alerts').route({req,url:req.url,session,store:pushAlerts,body,json}))return;
       if(await require('./notifications').route({req,url:req.url,session,store:notificationStore,body,json}))return;
       if(await require('./checklist-extras').route({req,res,url:req.url,params:requestUrl.searchParams,session,store:checklistExtrasStore,body,json,origin:requestOrigin(req)}))return;
       const required=apiPermission(req.url,req.method);
       if(required){if(!session)fail('Sign-in required.',401);if(!canAny(session,required))fail('Your permission level does not allow this action.',403);}
       const management=required&&!['/api/menu','/api/catalogue'].includes(req.url)&&(required.some(key=>key.endsWith('.manage'))||req.url.startsWith('/api/permission-levels')||req.url.startsWith('/api/companies'));
       if(management&&req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token. Sign in again.',403);
-      if(req.method==='POST'&&req.url==='/api/logout'){if(!session)fail('Sign-in required.',401);if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);auth.logout(session.token);res.setHeader('Set-Cookie',`admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie(req)?'; Secure':''}`);return json(200,{signedOut:true});}
+      if(req.method==='POST'&&req.url==='/api/logout'){if(!session)fail('Sign-in required.',401);if(req.headers['x-csrf-token']!==session.csrf)fail('Invalid session token.',403);auth.logout(session.token);await pushAlerts.signedOut(session.token).catch(error=>reportError(error,{source:'Phone alerts'}));res.setHeader('Set-Cookie',`admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie(req)?'; Secure':''}`);return json(200,{signedOut:true});}
       if(req.url.startsWith('/api/')&&!session)fail('Sign-in required.',401);
       if(await require('./reference-pack').route({req,res,url:req.url}))return;
       if(['/api/search','/api/search/intelligence'].includes(req.url)){
@@ -982,9 +987,14 @@ function createNetworkServer(dataDir,{deliveryNow=Date.now,fetchImpl,communicati
         res.writeHead(200,{'Content-Type':contentType,'X-Content-Type-Options':'nosniff'});const rendered=markup.replace('<head>','<head>'+siteIcons+contextScript+'<script src="/theme-colours.js"></script><script src="/theme.js"></script><script src="/ai-brand-model.js" defer></script><script src="/ai-brand.js" defer></script>').replace('</head>',initial+kioskScripts+kioskTrainingFrame+setupScripts+'<link rel="stylesheet" href="/dark-mode.css"><link rel="stylesheet" href="/liquid-glass.css"></head>');return res.end(await publicAssets.versionMarkup(((sidebarPage&&!authPreview)||(authPreview&&embeddedContent))?persistentShell.render(rendered,embeddedContent):rendered));
       }
       return json(404,{error:'Not found'});
-    } catch(error) {json(error.status||500,{error:error.status?error.message:'Unable to save changes. Please try again.'});}
+    } catch(error) {
+      if(res.headersSent){if(!error.status)reportError(error,{method:req.method,path:req.url});return res.destroy();}
+      if(error.status)return json(error.status,{error:error.message});
+      const reference=reportError(error,{method:req.method,path:req.url});if(res.destroyed)return;
+      json(500,{error:'Unable to '+(['GET','HEAD'].includes(req.method)?'load this':'save changes')+'. Please try again.'+(reference?' (Reference '+reference+')':''),...(reference?{reference}:{})});
+    }
   });
-  server.networkServices={auth,locationStore,companyStore,reportStore};return server;
+  server.networkServices={auth,locationStore,companyStore,reportStore,pushAlerts};return server;
 }
 function createServer(dataDir=path.join(__dirname,'data'),options={}){return createPlatformServer(dataDir,{...options,publicOrigin:appOrigin(options.publicOrigin||'')},createNetworkServer);}
 if(require.main===module)(async()=>{
@@ -993,6 +1003,8 @@ if(require.main===module)(async()=>{
   if(process.env.RAILWAY_ENVIRONMENT_ID&&!config.migrationMode&&!await createAuth(config.dataDir).configured())throw Error('No accounts found in DATA_DIR. Keep MIGRATION_MODE=1 and import your existing data before opening the app.');
   const server=createServer(config.dataDir,config);
   server.on('error',error=>{console.error('Opstack could not start:',error.message);process.exitCode=1;});
+  // Node still ends the process after an unhandled failure; this only keeps a record of why.
+  process.on('uncaughtExceptionMonitor',error=>server.errors.crash(error));
   server.listen(config.port,'0.0.0.0',()=>console.log(`Opstack running on port ${config.port}${config.migrationMode?' (migration mode; app access paused)':''}`));
   for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{
     const timeout=setTimeout(()=>process.exit(1),30000);timeout.unref();

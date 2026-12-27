@@ -2,7 +2,7 @@
 const {can}=require('./permissions'),clock=require('./public/ops-planner-model');
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 function createReader({learning,comms,agreements,rostering,now=Date.now}){
- return{async read(actor,input={}){
+ return{async read(actor,input={},{only}={}){
   if(!can(actor,'home.view'))fail('Home viewing permission required.',403);
   if(Object.keys(input).length)fail('Personal work uses your signed-in account and current company.');
   const instant=now(),today=clock.local(instant).slice(0,10),sources=[],tasks=[],errors=[];let inbox={items:[],unreadMessages:0,unreadPosts:0},nextChangeAt=null;
@@ -16,6 +16,7 @@ function createReader({learning,comms,agreements,rostering,now=Date.now}){
   const approvalEnabled=Boolean(rostering)&&can(actor,'rostering.view')&&can(actor,'rostering.approve');let approvals={total:null,locations:[]};if(approvalEnabled)sources.push(['Timesheets',async()=>{approvals=await rostering.pendingApprovals(actor);return [];}]);
   if(agreements&&!actor.kiosk&&!(actor.disabledFeatures||[]).includes('rostering'))sources.push(['Employment agreements',()=>agreements.tasks(actor)]);
   if(can(actor,'comms.view'))sources.push(['Comms',async()=>{inbox=await comms.homeInbox(actor);return [];}]);
+  if(only)sources.splice(0,sources.length,...sources.filter(([name])=>only.includes(name))); // Phone alerts read only the parts they need.
   const settled=await Promise.allSettled(sources.map(([,read])=>read()));settled.forEach((result,index)=>{if(result.status==='fulfilled')tasks.push(...result.value);else errors.push(sources[index][0]);});
   const order=(a,b)=>Number(b.status==='overdue')-Number(a.status==='overdue')||(a.dueAt||a.dueDate||'9999').localeCompare(b.dueAt||b.dueDate||'9999')||a.title.localeCompare(b.title)||a.id.localeCompare(b.id);inStore.sort(order);
   tasks.sort(order);

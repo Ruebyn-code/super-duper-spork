@@ -66,7 +66,7 @@
    {title:'AI reports',detail:'Scheduled daily, weekly and monthly OpStack intelligence reports.',href:'/reporting#ai-reports',keys:['reports.manage'],icon:'report'}]},
   {id:'account',title:'Your account',items:[
    {title:'Profile & photo',detail:'Your name, profile photo and password.',action:()=>shell().appAccountTools?.openProfile(),icon:'user'},
-   {title:'Notifications',detail:'Choose which notifications you get and turn on desktop alerts.',action:()=>shell().appNotifications?.openSettings(),icon:'bell'},
+   {title:'Notifications',detail:'Choose which notifications you get and turn on phone or desktop alerts.',action:()=>shell().appNotifications?.openSettings(),icon:'bell'},
    {title:'Dark mode',detail:'Switch between light and dark for this browser.',action:()=>shell().appAccountTools?.toggleTheme(),icon:'moon'}]}
  ];
  // Give the static cards stable IDs so they can be placed in their groups.

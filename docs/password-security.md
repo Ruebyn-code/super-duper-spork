@@ -43,11 +43,25 @@ reset on restart; account limits remain independent and durable. Unknown account
 get generic authentication failures and modern dummy hashing. Account lock status
 can be inferred from 429 responses, as with any account-specific lockout.
 
-This update does not add MFA, change shared kiosk/clock PIN rules, introduce email
-password recovery, or rotate existing user passwords. Password throttling assumes
+## Forgotten passwords
+
+**Forgotten your password?** on the sign-in page asks for an email address and always gives the same answer, so
+it never shows whether an account exists. If an active account uses that email, a link is sent through the shared
+[Account setup emails](account-invitations.md) sender. Links last one hour, work once and stop working when the
+password or account changes. Only a hash of the link is stored, on the account. Each account gets at most three
+emails an hour, and each connection is limited too. Someone with accounts in several networks gets a link for each.
+
+Choosing a new password follows the policy above, clears a sign-in restriction, signs the account out everywhere
+and ends its phone alerts. It does not sign the person in, and kiosk and clock PINs are unchanged. Accounts
+without an email, and people who haven't accepted their invitation, still need a manager. Opstack console accounts
+are not covered by these emails. Kiosks can't request resets.
+
+This does not add MFA, change shared kiosk/clock PIN rules or rotate existing user passwords. Password throttling assumes
 the current single-process service/serialized file store; multiple service replicas
 need a shared transactional rate-limit/account store before horizontal scaling.
 
-Verify with `node --test password-security.test.js` and the native account,
+Sign-in lengths are in [sign-in sessions](sign-in-sessions.md).
+
+Verify with `node --test password-security.test.js sessions-reset.test.js` and the native account,
 invitations, platform, kiosk and permission tests. Full tests can run with
 `npm test -- --test-concurrency=4` to bound memory/CPU across test processes.

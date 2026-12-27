@@ -12,5 +12,5 @@ function restrict(actor,feature='app'){const value={...actor,kiosk:true};return 
 const home=feature=>feature==='training'?'/learning-centre':'/home';
 // On a training-only kiosk every other app page opens the Learning centre instead.
 const pageAllowed=(feature,path)=>feature!=='training'||trainingPages.includes(path);
-function allowed(_feature,path){return !['/login','/setup','/accept-invite','/api/login','/api/setup','/api/session/location','/api/session/company'].includes(path)&&!path.startsWith('/api/invitations/')&&!path.startsWith('/api/opstack/')&&path!=='/opstack';}
+function allowed(_feature,path){return !['/login','/setup','/accept-invite','/reset-password','/api/login','/api/setup','/api/session/location','/api/session/company'].includes(path)&&!path.startsWith('/api/invitations/')&&!path.startsWith('/api/password-reset/')&&!path.startsWith('/api/opstack/')&&path!=='/opstack';}
 module.exports={features,legacyFeatures,trainingKeys,restrict,trainingOnly,home,pageAllowed,allowed};

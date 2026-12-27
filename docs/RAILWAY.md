@@ -101,12 +101,12 @@ If you add your own domain later, follow Railway's displayed DNS instructions, w
 
 ## Normal operation and troubleshooting
 
-- This file-based app must stay on **one replica with one volume**. Sessions are in memory, so a redeploy signs users out. Volume deployments can have a short interruption while restarting.
+- This file-based app must stay on **one replica with one volume**. Sign-ins are saved on the volume, so a redeploy keeps people signed in; kiosk staff enter their PIN again. Volume deployments can have a short interruption while restarting.
 - Leave **migration mode off** during normal use. For another data import, pause app access with migration mode before copying anything.
 - **Invalid request origin**: `APP_ORIGIN` must exactly match the HTTPS scheme and hostname in the browser. Client-supplied proxy headers are not trusted to choose the sign-in origin.
 - **Attach a Railway volume** / **DATA_DIR must be inside...**: attach the volume at `/data`, set `DATA_DIR=/data`, then redeploy. Do not remove the storage check.
 - **No accounts found**: turn migration mode back on and check the imported files and their folder level. The new GitHub download alone does not contain your Mac records.
-- To recover a genuinely forgotten Head Office password later, use `railway ssh`, then `cd /app` and `npm run admin:set`. This command uses the mounted data directory. It resets the named account; it is not needed for migration.
+- People with an email on their account can use **Forgotten your password?** on the sign-in page once account setup emails are configured. To recover a Head Office password without that, use `railway ssh`, then `cd /app` and `npm run admin:set`. This command uses the mounted data directory. It resets the named account; it is not needed for migration.
 - Keep existing email/SMS provider settings with the data. Check a supplier's contact details before sending a real order; hosting does not create provider accounts or ordering-platform API access.
 
 Official Railway references: [Dockerfiles](https://docs.railway.com/builds/dockerfiles), [Volumes](https://docs.railway.com/volumes), [Volume file commands](https://docs.railway.com/cli/volume), [SSH](https://docs.railway.com/cli/ssh), [Backups](https://docs.railway.com/volumes/backups).

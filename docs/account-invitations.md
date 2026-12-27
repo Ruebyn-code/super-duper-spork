@@ -14,4 +14,6 @@ Users with **Manage users** can invite people only within their existing permiss
 
 Once the console is enabled, network permission levels cannot grant control of the shared sender; only Opstack owners can change it. Companies and locations cannot override it. Sender credentials are stored in the root `account-email-settings.json` on the persistent data volume; API responses expose only whether a key is saved. Invitation tokens are hashed in each network's `accounts.json`; raw tokens are sent only in the email and submitted setup request. Production links use `APP_ORIGIN` and include the network code for additional networks.
 
+The same sender also delivers [forgotten password](password-security.md#forgotten-passwords) links and [error](error-log.md) emails to Opstack owners. If it is off, the reset page says to ask a manager.
+
 Provider acceptance is displayed separately from a failed or unconfirmed send. Check the email service after an unconfirmed send before resending. This setup does not send test emails automatically.

@@ -16,7 +16,7 @@
   ['transfers','Stock transfers','Incoming stock transfers to receive','Stock transfers'],
   ['sales','Daily sales','Today’s sales entry reminder','Daily sales'],
   ['reports','Reports','New OpStack intelligence reports in your inbox','Reports']
- ].map(([id,name,description,collector])=>({id,name,description,collector}));
+ ].map(([id,name,description,collector])=>({id,name,description,collector,phone:['messages','posts','training','agreements','roster','leave'].includes(id)})); // phone: on by default for phone alerts.
  const collector=Object.fromEntries(categories.map(c=>[c.id,c.collector]));
  const localDate=instant=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(instant));return['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');};
  const monday=date=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
