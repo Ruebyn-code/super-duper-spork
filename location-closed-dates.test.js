@@ -114,3 +114,24 @@ test('company Closed days show every store’s closed dates and save them into e
   assert.ok(JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8')).every(item=>item.closedDates===undefined));
  }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('Closed days open for another company from Admin → Companies and stay within that company',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'company-closed-other-'));await saveAdmin(dir,'admin','test-admin-password');
+ const server=createServer(dir,{locationNow:()=>christmas});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url='http://127.0.0.1:'+server.address().port;
+ try{
+  const login=await fetch(url+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'test-admin-password'})}),cookie=login.headers.get('set-cookie').split(';')[0],session=await(await fetch(url+'/api/session',{headers:{Cookie:cookie}})).json();
+  const headers={Cookie:cookie,'Content-Type':'application/json','X-CSRF-Token':session.csrf},call=async(route,method='GET',body)=>{const response=await fetch(url+route,{method,headers,body:body&&JSON.stringify(body)});return{status:response.status,data:await response.json()};};
+  await call('/api/companies','POST',{name:'First company'});const company=await call('/api/companies','POST',{name:'Second company'});assert.ok([200,201].includes(company.status),JSON.stringify(company.data));const companyId=company.data.id;
+  const store=await call('/api/locations','POST',{name:'Other store',companyId});assert.equal(store.status,201,JSON.stringify(store.data));
+  const view=await call('/api/locations/closed-days?companyId='+companyId);assert.equal(view.status,200);
+  assert.ok(view.data.locations.some(item=>item.name==='Other store'));
+  assert.ok(!view.data.locations.some(item=>item.id===session.locationId),'the current company’s stores are not mixed in');
+  const saved=await call('/api/locations/closed-days?companyId='+companyId,'PUT',{revision:view.data.revision,entries:[{from:'2026-12-25',locationIds:[store.data.id]}]});assert.equal(saved.status,200,JSON.stringify(saved.data));
+  const stored=JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8'));
+  assert.deepEqual(stored.find(item=>item.id===store.data.id).closedDates,[{from:'2026-12-25',to:'2026-12-25'}]);
+  assert.equal(stored.find(item=>item.id===session.locationId).closedDates,undefined);
+  // A store from the current company cannot be ticked through another company's list.
+  assert.equal((await call('/api/locations/closed-days?companyId='+companyId,'PUT',{revision:saved.data.revision,entries:[{from:'2026-12-25',locationIds:[session.locationId]}]})).status,403);
+  assert.equal((await call('/api/locations/closed-days?companyId=missing-company')).status,404);
+ }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true});}
+});

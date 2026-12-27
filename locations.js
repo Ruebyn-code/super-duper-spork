@@ -57,7 +57,7 @@ function createStore(dir,auth){
  // Company Closed days: one view of every store's own closed dates (rows of dates + the stores closed), saved back into each
  // store's closedDates. Only active, non-Head Office stores the editor can access are shown or changed; others stay untouched.
  const closedStores=(records,context,companyId)=>records.filter(record=>!record.archived&&(record.companyId||'default')===companyId&&!isOffice(record)&&canAccessLocation(context,record));
- const closedRevision=stores=>crypto.createHash('sha256').update(JSON.stringify(stores.map(record=>[record.id,record.closedDates||[]]))).digest('hex').slice(0,16);
+ const closedRevision=stores=>crypto.createHash('sha256').update(JSON.stringify(stores.map(record=>[record.id,record.closedDates||[]]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0))).digest('hex').slice(0,16);
  function closedRows(stores){const rows=new Map();for(const store of stores)for(const item of store.closedDates||[]){const key=item.from+'|'+item.to+'|'+(item.note||'');if(!rows.has(key))rows.set(key,{from:item.from,to:item.to,...(item.note?{note:item.note}:{}),locationIds:[]});rows.get(key).locationIds.push(store.id);}return [...rows.values()].sort((a,b)=>a.from.localeCompare(b.from)||a.to.localeCompare(b.to));}
  async function companyClosedDates(context,companyId){const stores=closedStores(await read(),context,companyId).sort((a,b)=>a.name.localeCompare(b.name));return{locations:stores.map(({id,name})=>({id,name})),entries:closedRows(stores),revision:closedRevision(stores)};}
  async function saveCompanyClosedDates(context,companyId,input){

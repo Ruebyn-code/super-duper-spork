@@ -2,8 +2,8 @@
 // Saving writes each ticked store's own Closed dates (Edit location → Trading hours). Opening never saves.
 (()=>{
  const node=(tag,text,className)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;return element;};
- let dialog,state=null,busy=false;
- async function api(method,body){const session=await window.appAccess?.initialSession?.();const response=await fetch('/api/locations/closed-days',{method,headers:{'Content-Type':'application/json','X-CSRF-Token':session?.csrf||'',...(window.appLocationId?{'X-Location-Id':window.appLocationId}:{})},body:body===undefined?undefined:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok){const error=Error(result.error||'Closed days could not be loaded.');error.status=response.status;throw error;}return result;}
+ let dialog,state=null,busy=false,company=null;
+ async function api(method,body){const session=await window.appAccess?.initialSession?.();const response=await fetch('/api/locations/closed-days'+(company?.id?'?companyId='+encodeURIComponent(company.id):''),{method,headers:{'Content-Type':'application/json','X-CSRF-Token':session?.csrf||'',...(window.appLocationId?{'X-Location-Id':window.appLocationId}:{})},body:body===undefined?undefined:JSON.stringify(body)});const result=await response.json().catch(()=>({}));if(!response.ok){const error=Error(result.error||'Closed days could not be loaded.');error.status=response.status;throw error;}return result;}
  function build(){
   dialog=node('dialog',undefined,'closed-days-dialog');dialog.setAttribute('aria-labelledby','closed-days-title');
   const head=node('div',undefined,'closed-days-head'),title=node('h2','Closed days'),close=node('button','×','closed-days-close');title.id='closed-days-title';close.type='button';close.setAttribute('aria-label','Close');close.onclick=()=>attemptClose();head.append(title,close);
@@ -42,5 +42,5 @@
   try{state=await api('PUT',{entries:rows.map(row=>row._read()),revision:state.revision});busy=false;render();dialog.statusNote.textContent='Closed days saved to each store.';}
   catch(error){busy=false;refresh();dialog.statusNote.textContent=error.message;}
  }
- window.companyClosedDays={open(){if(!dialog)build();dialog.opener=document.activeElement;if(!dialog.open)dialog.showModal();load();}};
+ window.companyClosedDays={open(options={}){if(busy&&dialog?.open)return;if(!dialog)build();company=options.companyId?{id:options.companyId,name:options.companyName||''}:null;dialog.querySelector('#closed-days-title').textContent=company?.name?'Closed days · '+company.name:'Closed days';dialog.opener=document.activeElement;if(!dialog.open)dialog.showModal();load();}};
 })();
