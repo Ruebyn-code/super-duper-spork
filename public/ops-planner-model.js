@@ -26,13 +26,15 @@
   if(!matches.length)for(let n=1;n<=120&&!matches.length;n++){const next=new Date(wall+n*60000).toISOString().slice(0,16);matches=[...offsets].map(offset=>wall+n*60000-offset).filter(epoch=>local(epoch).slice(0,16)===next);}
   const result=matches.length?new Date(Math.max(...matches)+(time?0:59999)).toISOString():null;if(deadlines.size>500)deadlines.clear();deadlines.set(key,result);return result;
  }
+ // A location's closed dates (carried on its hours) close that trading day.
+ function dayHours(hours,day){const list=hours?.closedDates;if(Array.isArray(list)&&list.some(item=>item&&item.from<=day&&day<=(item.to||item.from)))return{closed:true,open:'',close:''};return hours?.[weekday(day)-1];}
  function tradingPoint(point,day,hours){
-  const entry=hours?.[weekday(day)-1];if(!point||!entry||entry.closed||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.open)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.close))return null;
+  const entry=dayHours(hours,day);if(!point||!entry||entry.closed||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.open)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(entry.close))return null;
   const closing=point.anchor==='closing',date=closing&&entry.close<=entry.open?shift(day,1):day,at=deadline(date,closing?entry.close:entry.open);
   return new Date(Date.parse(at)+point.offsetMinutes*60000).toISOString();
  }
  function tradingWindow(plan,day,hours){
-  const entry=hours?.[weekday(day)-1];if(entry?.closed)return{allowed:false,reason:'This location is closed on this trading day.'};
+  const entry=dayHours(hours,day);if(entry?.closed)return{allowed:false,reason:'This location is closed on this trading day.'};
   const opensAt=tradingPoint(plan.tradingHours.start,day,hours),closesAt=tradingPoint(plan.tradingHours.until,day,hours);
   if(!opensAt||!closesAt)return{allowed:false,reason:'Set this location’s opening and closing hours in Location settings.'};
   if(closesAt<=opensAt)return{allowed:false,reason:'The trading-hour window ends before it starts for this location. Adjust the planner offsets.',opensAt,closesAt};
@@ -83,7 +85,7 @@
     const candidates=[];for(const offset of [-2,-1,0,1]){const tradingDate=shift(day,offset),slot=period(plan,tradingDate);if(!slot)continue;const value={...slot,tradingDate:slot.startDate},window=availability(plan,value,now,hours);if(window.allowed)candidates.push({slot:value,opensAt:window.opensAt});}
     if(candidates.length)return candidates.sort((a,b)=>b.opensAt.localeCompare(a.opensAt))[0].slot;
    }
-   const slot=period(plan,day);return slot&&!hours?.[weekday(day)-1]?.closed?{...slot,tradingDate:slot.startDate}:null;
+   const slot=period(plan,day);return slot&&!dayHours(hours,day)?.closed?{...slot,tradingDate:slot.startDate}:null;
   }
   const wall=local(now),from=plan.activeFrom||plan.startTime||'00:00';
   if(day===wall.slice(0,10)&&plan.activeUntil&&plan.activeUntil<from&&wall.slice(11,16)<plan.activeUntil){const previous=period(plan,shift(day,-1));if(previous&&availability(plan,previous,now).allowed)return previous;}
