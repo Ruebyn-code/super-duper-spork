@@ -217,6 +217,6 @@ function createStore(){
 async function projectionDays(dir,session,weekStart,{now=new Date()}={}){
  week(weekStart);if(!session.locationId||!session.companyId)return{weekStart,unusualPercent:null,days:[]};
  const years=[...new Set([shift(weekStart,-63),shift(weekStart,6)].map(date=>Number(date.slice(0,4))))],calendars=await require('./australian-public-holidays').locationCalendars(dir,session,years);
- return require('./projection-exclusions').weekDays(dir,session,{weekStart,today:dateLabel(dayNumber(now,calendar(defaultTimeZone))),readRevenue:starts=>projectionRecords(dir,session,starts),holidays:new Set(calendars.flatMap(item=>(item.dates||[]).map(day=>day.date)))});
+ return require('./projection-exclusions').weekDays(dir,session,{weekStart,today:dateLabel(dayNumber(now,calendar(defaultTimeZone))),readRevenue:starts=>projectionRecords(dir,session,starts),holidays:new Set([...calendars.flatMap(item=>(item.dates||[]).map(day=>day.date)),...(await holidayProjections.closedDays(dir,session)).keys()])});
 }
 module.exports={projectionDays,read,projectionRecords,calculate,orderingProjection,rosterProjection,allTimeTotals,homeTotals,completedWeekAverages,createStore,validate,maximumDailyCents,currentWeek,currentQuarter};

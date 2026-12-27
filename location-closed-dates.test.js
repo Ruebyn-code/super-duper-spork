@@ -56,3 +56,61 @@ test('closed dates save through the location writer, show in status and keep thr
   assert.equal(JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8')).find(item=>item.id===id).closedDates,undefined);
  }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('projections forecast closed dates as $0 and leave past closed dates out of the averages',async()=>{
+ const projections=require('./holiday-projections'),{shift}=require('./stock-usage');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'closed-projection-'));
+ try{
+  await fs.writeFile(path.join(dir,'locations.json'),JSON.stringify([{id:'store',companyId:'co',name:'Store',closedDates:[{from:'2026-12-28',to:'2026-12-28'},{from:'2027-01-06',to:'2027-01-06',note:'Stocktake'}]}]));
+  const session={locationId:'store',companyId:'co'},anchor='2027-01-04';
+  // Eight weeks of $1,000 days, except the closed Monday 28 December that took $0.
+  const record=start=>({weekStart:start,days:Array.from({length:7},(_,i)=>shift(start,i)==='2026-12-28'?0:100000)});
+  const readRevenue=async starts=>starts.map(record),records=[1,2,3,4].map(n=>record(shift(anchor,-7*n)));
+  const daily=Array.from({length:7},(_,i)=>({date:shift(anchor,i),amountCents:i===0?75000:100000}));
+  const base={dailyProjections:daily,projectedSalesCents:675000,budgetPercent:30,budgetCents:202500,spentCents:0,remainingCents:202500};
+  const normal=await projections.normalForecast(dir,session,base,{anchor,records,readRevenue});
+  assert.equal(normal.dailyProjections[0].amountCents,100000);
+  assert.ok(!normal.dailyProjections[0].normalSourceDates.includes('2026-12-28'));
+  assert.equal(normal.dailyProjections[0].unusualDates,undefined);
+  const changes=await projections.adjustments(dir,session,{weekStarts:[anchor],anchor,asOf:anchor,readRevenue});
+  assert.deepEqual(changes['2027-01-06'],{name:'Stocktake',status:'adjusted',amountCents:0,closed:true});
+  const result=projections.apply(normal,changes);
+  assert.equal(result.dailyProjections[2].amountCents,0);
+  assert.equal(result.projectedSalesCents,600000);
+  assert.equal(result.budgetCents,180000);
+  // Other locations and companies are not affected.
+  assert.deepEqual(await projections.adjustments(dir,{locationId:'store',companyId:'other'},{weekStarts:[anchor],anchor,asOf:anchor,readRevenue}),{});
+ }finally{await fs.rm(dir,{recursive:true,force:true});}
+});
+
+test('company Closed days show every store’s closed dates and save them into each ticked store',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'company-closed-'));await saveAdmin(dir,'admin','test-admin-password');
+ const server=createServer(dir,{locationNow:()=>christmas});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url='http://127.0.0.1:'+server.address().port;
+ try{
+  const login=await fetch(url+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'test-admin-password'})}),cookie=login.headers.get('set-cookie').split(';')[0],session=await(await fetch(url+'/api/session',{headers:{Cookie:cookie}})).json();
+  const headers={Cookie:cookie,'Content-Type':'application/json','X-CSRF-Token':session.csrf},call=async(route,method='GET',body,extra={})=>{const response=await fetch(url+route,{method,headers:{...headers,...extra},body:body&&JSON.stringify(body)});return{status:response.status,data:await response.json()};};
+  const first=session.locationId,created=await call('/api/locations','POST',{name:'Second store'});assert.equal(created.status,201);const second=created.data.id;
+  const firstName=(await call('/api/locations')).data.find(item=>item.id===first).name;
+  await call('/api/locations/'+first,'PUT',{name:firstName,closedDates:[{from:'2026-12-31',note:'NYE'}]});
+  let view=await call('/api/locations/closed-days');assert.equal(view.status,200);
+  assert.deepEqual(view.data.locations.map(item=>item.id).sort(),[first,second].sort());
+  assert.deepEqual(view.data.entries,[{from:'2026-12-31',to:'2026-12-31',note:'NYE',locationIds:[first]}]);
+  // Saving fills each ticked store's own closed dates; unticking removes it from that store.
+  let saved=await call('/api/locations/closed-days','PUT',{revision:view.data.revision,entries:[{from:'2026-12-25',to:'2026-12-26',note:'Christmas',locationIds:[first,second]},{from:'2026-12-31',note:'NYE',locationIds:[second]}]});
+  assert.equal(saved.status,200);
+  const stored=JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8'));
+  assert.deepEqual(stored.find(item=>item.id===first).closedDates,[{from:'2026-12-25',to:'2026-12-26',note:'Christmas'}]);
+  assert.deepEqual(stored.find(item=>item.id===second).closedDates,[{from:'2026-12-25',to:'2026-12-26',note:'Christmas'},{from:'2026-12-31',to:'2026-12-31',note:'NYE'}]);
+  assert.equal((await call('/api/locations')).data.find(item=>item.id===second).tradingStatus.state,'closed');
+  // A stale screen, overlaps, unknown stores and a missing CSRF token are refused without writing.
+  assert.equal((await call('/api/locations/closed-days','PUT',{revision:view.data.revision,entries:[]})).status,409);
+  const revision=saved.data.revision;
+  const overlap=await call('/api/locations/closed-days','PUT',{revision,entries:[{from:'2026-12-25',to:'2026-12-27',locationIds:[second]},{from:'2026-12-27',locationIds:[second]}]});
+  assert.equal(overlap.status,400);assert.match(overlap.data.error,/Second store/);
+  assert.equal((await call('/api/locations/closed-days','PUT',{revision,entries:[{from:'2026-12-25',locationIds:['elsewhere']}]})).status,403);
+  assert.equal((await call('/api/locations/closed-days','PUT',{revision,entries:[{from:'2026-12-25',locationIds:[]}]})).status,400);
+  assert.equal((await call('/api/locations/closed-days','PUT',{revision,entries:[]},{'X-CSRF-Token':'wrong'})).status,403);
+  saved=await call('/api/locations/closed-days','PUT',{revision,entries:[]});assert.deepEqual(saved.data.entries,[]);
+  assert.ok(JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8')).every(item=>item.closedDates===undefined));
+ }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true});}
+});

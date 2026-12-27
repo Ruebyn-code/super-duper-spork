@@ -41,6 +41,7 @@
    {existing:'hub-account-email'}]},
   {id:'locations',title:'Locations & devices',items:[
    {title:'Locations',detail:'Trading hours, managers, order sending, delivery days and target levels.',href:'/admin/accounts#locations',keys:['locations.manage','email.manage','awards.manage'],icon:'pin'},
+   {title:'Closed days',detail:'Pick dates and tick which stores are closed; each store’s own closed dates fill in automatically.',action:()=>window.companyClosedDays?.open(),keys:['locations.manage'],icon:'calendar'},
    {existing:'hub-devices'}]},
   {id:'ordering',title:'Ordering & stock',items:[
    {title:'Stock items',detail:'Products, packs, counting units, prices and ordering rules.',href:'/admin#stock',keys:['stock.manage'],icon:'stock'},

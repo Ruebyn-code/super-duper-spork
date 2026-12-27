@@ -4,19 +4,33 @@ const exclusions=require('./projection-exclusions');
 const nameKey=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const monday=date=>shift(date,-(new Date(date+'T00:00:00Z').getUTCDay()+6)%7);
 const valid=value=>Number.isSafeInteger(value)&&value>=0;
+const fs=require('node:fs/promises'),path=require('node:path');
+
+// The selected location's saved closed dates (Edit location → Trading hours), expanded to date → note.
+async function closedDays(dir,session){
+ const days=new Map();if(!session?.locationId||!session.companyId)return days;
+ let locations=[];try{locations=JSON.parse(await fs.readFile(path.join(dir,'locations.json'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
+ const location=locations.find(item=>item.id===session.locationId&&(item.companyId||'default')===session.companyId);
+ for(const item of Array.isArray(location?.closedDates)?location.closedDates:[]){if(typeof item?.from!=='string')continue;const to=item.to||item.from;for(let date=item.from,count=0;date<=to&&count<93;date=shift(date,1),count++)days.set(date,typeof item.note==='string'?item.note:'');}
+ return days;
+}
 
 // Only location-scoped holiday dates and revenue aggregates enter forecasts.
 async function adjustments(dir,session,{weekStarts,anchor,asOf=anchor,readRevenue}){
  if(!session.locationId||!session.companyId)return {};
  const years=weekStarts.flatMap(start=>[Number(start.slice(0,4)),Number(shift(start,6).slice(0,4))]).flatMap(year=>[year-2,year-1,year]),calendars=await publicHolidays.locationCalendars(dir,session,years);
  const holidays=[];for(const calendar of calendars)for(const item of calendar.dates||[]){if(typeof item.date==='string'&&Number(item.date.slice(0,4))===calendar.year&&nameKey(item.name)&&!holidays.some(day=>day.date===item.date&&nameKey(day.name)===nameKey(item.name)))holidays.push({date:item.date,name:item.name});}
- const dates=new Set(weekStarts.flatMap(start=>Array.from({length:7},(_,index)=>shift(start,index)))),targets=holidays.filter(day=>dates.has(day.date));if(!targets.length)return {};
+ const closed=await closedDays(dir,session),dates=new Set(weekStarts.flatMap(start=>Array.from({length:7},(_,index)=>shift(start,index)))),targets=holidays.filter(day=>dates.has(day.date)&&!closed.has(day.date));
+ // A closed date is forecast as zero sales, ahead of any public holiday that falls on it.
+ const shut={};for(const date of dates)if(closed.has(date))shut[date]={name:closed.get(date)||'Closed',status:'adjusted',amountCents:0,closed:true};
+ if(!targets.length)return shut;
  const plans=targets.map(target=>{
   const matches=holidays.filter(day=>Number(day.date.slice(0,4))===Number(target.date.slice(0,4))-1&&nameKey(day.name)===nameKey(target.name)),sameDay=targets.filter(day=>day.date===target.date),meta={name:target.name,status:'fallback'},pairs=[];
   if(sameDay.length!==1||matches.length!==1)meta.reason='A unique matching holiday is needed in last year’s public holiday calendar.';
   else{
    meta.previousDate=matches[0].date;
-   if(meta.previousDate>=asOf)meta.reason='Last year’s matching holiday is not in the completed sales history yet.';
+   if(closed.has(meta.previousDate))meta.reason='Last year’s matching holiday was a closed day.';
+   else if(meta.previousDate>=asOf)meta.reason='Last year’s matching holiday is not in the completed sales history yet.';
    else{
     const fromDate=shift(meta.previousDate,1),throughDate=shift(asOf<target.date?asOf:target.date,-1);
     for(let date=fromDate;date<=throughDate;date=shift(date,1)){
@@ -37,7 +51,7 @@ async function adjustments(dir,session,{weekStarts,anchor,asOf=anchor,readRevenu
    let currentTotal=0,previousTotal=0,comparisonDays=0;
    if(!revenue.has(meta.previousDate))meta.reason='Sales for last year’s matching holiday are missing.';
    for(const {date,previous}of pairs){
-    if(holidays.some(day=>day.date===date||day.date===previous))continue;
+    if(holidays.some(day=>day.date===date||day.date===previous)||closed.has(date)||closed.has(previous))continue;
     if(!revenue.has(date)||!revenue.has(previous)){meta.reason||='Sales are missing from the comparison since last year’s holiday.';continue;}
     currentTotal+=revenue.get(date);previousTotal+=revenue.get(previous);comparisonDays++;
    }
@@ -50,7 +64,7 @@ async function adjustments(dir,session,{weekStarts,anchor,asOf=anchor,readRevenu
   }
   result[target.date]=meta;
  }
- return result;
+ return {...result,...shut};
 }
 
 
@@ -58,8 +72,8 @@ async function adjustments(dir,session,{weekStarts,anchor,asOf=anchor,readRevenu
 async function normalForecast(dir,session,projection,{anchor,records,readRevenue,dailyKey='dailyProjections',amountKey='amountCents'}){
  if(!session.locationId||!session.companyId)return projection;
  const oldest=shift(anchor,-364-63),years=[];for(let year=Number(oldest.slice(0,4));year<=Number(anchor.slice(0,4));year++)years.push(year);
- const calendars=await publicHolidays.locationCalendars(dir,session,years),holidays=new Set(calendars.flatMap(c=>(c.dates||[]).map(d=>d.date)));
- // Public holidays and unusual days (more than the company's limit, default 30%, above or below their own projected sales) are replaced
+ const calendars=await publicHolidays.locationCalendars(dir,session,years),holidays=new Set([...calendars.flatMap(c=>(c.dates||[]).map(d=>d.date)),...(await closedDays(dir,session)).keys()]);
+ // Public holidays and closed dates and unusual days (more than the company's limit, default 30%, above or below their own projected sales) are replaced
  // by the next older normal same weekday; saved sales themselves are never changed.
  const settings=await exclusions.readSettings(dir,session),check=exclusions.classifier({holidays,above:settings.above,below:settings.below,records,readRevenue});
  await check.load(Array.from({length:12},(_,index)=>shift(anchor,-7*(index+1))));
@@ -83,4 +97,4 @@ function apply(projection,changes,{dailyKey='dailyProjections',amountKey='amount
  if(Object.hasOwn(projection,'budgetCents')){result.budgetCents=projectedSalesCents===null?null:Math.round(projectedSalesCents*projection.budgetPercent/100);result.remainingCents=result.budgetCents===null||projection.pricePending?null:result.budgetCents-projection.spentCents;}
  return result;
 }
-module.exports={adjustments,apply,normalForecast};
+module.exports={adjustments,apply,normalForecast,closedDays};

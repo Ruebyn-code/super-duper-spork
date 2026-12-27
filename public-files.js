@@ -237,6 +237,8 @@ module.exports={'/live-sync.js':'live-sync.js','/reference-pack.js':'reference-p
   '/settings-hub.js':'settings-hub.js',
   '/settings-catalog.js':'settings-catalog.js',
   '/settings-hub.css':'settings-hub.css',
+  '/company-closed-days.js':'company-closed-days.js',
+  '/company-closed-days.css':'company-closed-days.css',
   '/access.js':'access.js',
   '/permission-model.js':'permission-model.js',
   '/interface-text.js':'interface-text.js',

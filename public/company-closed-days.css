@@ -1,0 +1,26 @@
+.closed-days-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;border:1px solid var(--line,#d8dee6);border-radius:14px;background:var(--theme-surface,#fff);color:var(--theme-text,#17202a);display:none;flex-direction:column;overflow:hidden}
+.closed-days-dialog[open]{display:flex}
+.closed-days-dialog::backdrop{background:rgb(15 23 42/.45)}
+.closed-days-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line,#d8dee6)}
+.closed-days-head h2{margin:0;padding:0;border:0;font-size:18px;text-align:left}
+.closed-days-head h2::after{content:none}
+.closed-days-close{min-width:32px;min-height:32px;border-radius:8px;font-size:20px;line-height:1}
+.closed-days-body{padding:12px 16px;overflow:auto;flex:1;min-height:0}
+.closed-days-help{margin:0 0 10px;font-size:13px;color:var(--theme-muted,#5b6775)}
+.closed-days-rows{display:grid;gap:8px}
+.closed-days-row{margin:0;padding:10px;border:1px solid var(--line,#d8dee6);border-radius:10px;background:color-mix(in srgb,var(--primary,#0d74c0) 3%,var(--theme-surface,#fff));min-width:0}
+.closed-days-dates{display:grid;grid-template-columns:minmax(120px,150px) minmax(120px,150px) minmax(0,1fr) 32px;gap:8px;align-items:end}
+.closed-days-dates label{display:grid;gap:3px;font-size:12px;font-weight:600;margin:0;min-width:0}
+.closed-days-dates input{width:100%;min-width:0}
+.closed-days-remove{min-width:32px;min-height:32px;border-radius:8px}
+.closed-days-stores{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.closed-days-stores-label{font-size:12px;font-weight:600;margin-right:4px}
+.closed-days-store{display:inline-flex;align-items:center;gap:5px;margin:0;padding:3px 9px 3px 6px;border:1px solid var(--line,#d8dee6);border-radius:999px;font-size:13px;cursor:pointer;background:var(--theme-surface,#fff)}
+.closed-days-store:has(input:checked){border-color:var(--primary,#0d74c0);background:color-mix(in srgb,var(--primary,#0d74c0) 12%,var(--theme-surface,#fff))}
+.closed-days-all{padding:2px 10px;border-radius:999px;font-size:12px}
+.closed-days-empty{margin:8px 0;color:var(--theme-muted,#5b6775)}
+.closed-days-add{margin-top:10px}
+.closed-days-foot{margin:0;width:auto;max-width:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line,#d8dee6)}
+.closed-days-status{margin:0 auto 0 0;font-size:13px;flex:1;min-width:0}
+.closed-days-foot button{width:auto;flex:none}
+@media (max-width:620px){.closed-days-dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}.closed-days-dates{grid-template-columns:1fr 1fr 40px}.closed-days-dates label:nth-child(2){grid-column:2/4}.closed-days-dates label:nth-child(3){grid-column:1/3}.closed-days-remove{grid-column:3;min-height:40px}.closed-days-store{min-height:36px}.closed-days-foot{flex-wrap:wrap}.closed-days-status{flex-basis:100%}.closed-days-foot button{flex:1}}

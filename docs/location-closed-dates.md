@@ -20,3 +20,11 @@ A closed date closes the **trading day** that opens on that date (an overnight p
 Not changed: sales projections, ordering budgets, rosters, hourly sales mapping, supplier delivery planning and saved records. Reads never write.
 
 Tests: `location-closed-dates.test.js`.
+
+## Projections
+
+A closed date is forecast as **$0 sales** (Daily sales shows "Closed" in its Based on fold-out), and past closed dates are left out of every projection average like a public holiday, so the next older normal same weekday stands in. This flows through ordering budgets, roster forecasts and labour budgets, hourly forecasts and delivery planning (`holiday-projections.js` `closedDays`; `adjustments` returns `{status:'adjusted',amountCents:0,closed:true}` for closed dates, ahead of any public holiday on the same day). Saved sales are never changed.
+
+## Company Closed days
+
+Settings → Locations & devices → **Closed days** (`public/company-closed-days.js`, `locations.manage`) shows every closed date across the company's active stores (Head Office excluded) as rows of dates/note with a tick for each closed store. `GET /api/locations/closed-days` groups each store's own `closedDates`; `PUT` (CSRF, `revision` hash → 409 when anything changed) rewrites each accessible store's `closedDates` from the ticked rows in one atomic location write (overlaps are reported with the store's name). There is no separate company copy: the store settings are the only record, so edits in either place show in both. Stores the editor cannot access are not shown and never changed. Opening the popup never saves.
