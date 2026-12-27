@@ -33,6 +33,8 @@ function allocate(total,weights){
 }
 function forecast(state,date,projection){
  const index=(new Date(date+'T00:00:00Z').getUTCDay()+6)%7,daily=projection.daily.find(day=>day.date===date),complete=date=>state.days[date]?.hours?.length===24&&state.days[date].hours.every(model.amount),normalDates=daily?.normalSourceDates||projection.history.map(week=>shift(week.weekStart,index));let sourceDates=normalDates,method='four-weeks',reason=null;
+ // A closed date (Edit location → Trading hours) is forecast as zero in every hour.
+ if(daily?.holiday?.closed)return{date,dailySalesCents:0,projectedSalesCents:0,hours:Array(24).fill(0),method:'closed',sourceDates:[],reason:null,holiday:daily.holiday};
  if(daily?.holiday?.status==='adjusted'&&complete(daily.holiday.previousDate)){sourceDates=[daily.holiday.previousDate];method='holiday';}
  else if(daily?.holiday?.status==='adjusted')reason='Last year’s matching holiday has no complete hourly report; using the four-week hourly pattern if available.';
  let amounts=null,unavailable=null;

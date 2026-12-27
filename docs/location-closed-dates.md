@@ -23,7 +23,7 @@ Tests: `location-closed-dates.test.js`.
 
 ## Projections
 
-A closed date is forecast as **$0 sales** (Daily sales shows "Closed" in its Based on fold-out), and past closed dates are left out of every projection average like a public holiday, so the next older normal same weekday stands in. This flows through ordering budgets, roster forecasts and labour budgets, hourly forecasts and delivery planning (`holiday-projections.js` `closedDays`; `adjustments` returns `{status:'adjusted',amountCents:0,closed:true}` for closed dates, ahead of any public holiday on the same day). Saved sales are never changed.
+A closed date is forecast as **$0 sales** (Daily sales shows "Closed" in its Based on fold-out), and past closed dates are left out of every projection average like a public holiday, so the next older normal same weekday stands in. This flows through ordering budgets, roster forecasts and labour budgets, hourly forecasts and delivery planning (`holiday-projections.js` `closedDays`; `adjustments` returns `{status:'adjusted',amountCents:0,closed:true}` for closed dates, ahead of any public holiday on the same day). The closed day's $0 comes off the weekly projected sales, the ordering budget (current and upcoming week), Home figures, roster daily forecasts and labour budgets; hourly forecasts give every hour $0 (`method:'closed'`), and Projections & budget shows the day as "Closed · note · no sales projected". Saved sales are never changed.
 
 ## Company Closed days
 

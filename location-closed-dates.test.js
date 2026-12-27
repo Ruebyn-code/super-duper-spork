@@ -135,3 +135,25 @@ test('Closed days open for another company from Admin → Companies and stay wit
   assert.equal((await call('/api/locations/closed-days?companyId=missing-company')).status,404);
  }finally{await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('a closed date has no projected sales in the weekly projection, budgets, rosters and hourly forecast',async()=>{
+ const sales=require('./sales'),hourlySales=require('./hourly-sales');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'closed-weekly-'));
+ try{
+  const session={locationId:'s1',companyId:'co',id:'u'};
+  await fs.writeFile(path.join(dir,'locations.json'),JSON.stringify([{id:'s1',companyId:'co',name:'Store',closedDates:[{from:'2027-01-06',to:'2027-01-06',note:'Stocktake'},{from:'2027-01-14',to:'2027-01-14'}]}]));
+  const store=sales.createStore();
+  for(const weekStart of ['2026-12-07','2026-12-14','2026-12-21','2026-12-28'])await store.save(dir,session,{weekStart,days:Array(7).fill(100000),revision:0});
+  const now=new Date('2027-01-05T02:00:00Z'),report=await store.report(dir,session,undefined,{now});
+  assert.deepEqual(report.projection.dailyProjections.map(day=>day.amountCents),[100000,100000,0,100000,100000,100000,100000]);
+  assert.equal(report.projection.projectedSalesCents,600000);
+  assert.equal(report.projection.budgetCents,Math.round(600000*report.projection.budgetPercent/100));
+  assert.equal(report.projection.salesOutlook.forecastSalesCents,600000);
+  assert.equal(report.orderingProjection.projectedSalesCents,600000);
+  const roster=await sales.rosterProjection(dir,session,'2027-01-11',{now});
+  assert.deepEqual(roster.daily.map(day=>day.salesCents),[100000,100000,100000,0,100000,100000,100000]);
+  assert.equal(roster.projectedSalesCents,600000);
+  const hourly=hourlySales.forecast({days:{}},'2027-01-14',roster);
+  assert.deepEqual({total:hourly.projectedSalesCents,method:hourly.method,reason:hourly.reason,sum:hourly.hours.reduce((a,b)=>a+b,0)},{total:0,method:'closed',reason:null,sum:0});
+ }finally{await fs.rm(dir,{recursive:true,force:true});}
+});
