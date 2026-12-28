@@ -103,7 +103,7 @@
 .page-sidebar-group{margin:12px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--theme-muted,#7a8898)}
 .page-sidebar-group[hidden]{display:none}
 .subpages-sidebar .page-sidebar-group:first-of-type{margin-top:2px}
-@media(max-width:720px){.page-sidebar-group{display:none}.reporting-page #report-controls .report-filter-field{flex:1 1 100%}.reporting-page #report-controls #report-ai-open{margin-left:0}.reporting-page .report-summary .report-metric>strong{font-size:22px}}
+@media(max-width:720px){.reporting-page #report-controls .report-filter-field{flex:1 1 100%}.reporting-page #report-controls #report-ai-open{margin-left:0}.reporting-page .report-summary .report-metric>strong{font-size:22px}}
 
 /* ---------- Staff activity ---------- */
 .report-activity[hidden]{display:none}

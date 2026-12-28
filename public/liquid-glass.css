@@ -101,7 +101,7 @@
     box-shadow:var(--glass-shadow);
   }
   html:root[data-surface-style=liquid-glass] body :is(
-    :where(#app-sidebar),:where(#mobile-tabbar),.mobile-brand-header,.secondary-sidebar,.page-sidebar,.phone-subpage-navigation,.home-personal-panel,.home-personal,
+    :where(#app-sidebar),:where(#mobile-tabbar),.mobile-brand-header,.secondary-sidebar,.page-sidebar,.subpages-panel,.home-personal-panel,.home-personal,
     dialog,[popover],:where(#cart-popup),:where(#phone-roster),:where(#shift-clock-dialog),.location-picker-menu,
     .app-controls-menu,.company-logo-menu,.report-location-menu,.rich-style-menu,.text-insert-menu,
     .app-search-panel,.ai-draft-dialog,.scheduled-dialog,.ai-settings

@@ -230,7 +230,6 @@
  :root body .subpages-sidebar .page-sidebar-link[aria-current=page]{box-shadow:none;color:var(--ui-primary-text);background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--theme-surface,#fff)),color-mix(in srgb,var(--primary) 6%,var(--theme-surface,#fff)));box-shadow:0 1px 2px #14243b0a}
  :root body .subpages-sidebar .page-sidebar-link.ai-create-button{color:inherit}
  :root body .subpages-sidebar .subpages-secondary{border-top-color:var(--ui-line)}
- @media(max-width:720px){:root body .subpages-sidebar{border-right:1px solid var(--ui-line);border-radius:0;margin:0;top:0;max-height:100dvh;width:var(--subpage-width)}:root body .subpages-sidebar .page-sidebar-link{padding:9px 8px}}
 
  /* Headings: modern tight tracking instead of wide letter-spacing. */
  :root body .app-page main :is(h1,h2,h3):not(.formatted-text *,.ai-brand *,[class*=ai-] *,.label-designer *,.labels-print *,.learning-canvas *,.kiosk-page *){letter-spacing:-.012em;word-spacing:normal}

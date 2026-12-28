@@ -5,24 +5,57 @@
 .subpages-heading{font:600 11px/1.4 var(--body-font,Arial,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:var(--theme-muted,#627383);padding:0 8px;margin:0 0 12px}
 .subpages-sidebar .subpages-native-nav{display:flex!important;flex-direction:column;position:static!important;width:100%!important;min-width:0;max-width:none!important;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none!important;transition:none}
 .subpages-sidebar .page-sidebar-link{display:flex;align-items:center;justify-content:flex-start;gap:9px;box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:2px 0;padding:9px 8px;border:0;border-radius:9px;text-align:left;text-decoration:none;color:var(--theme-primary-text,var(--primary));background:transparent;font:12px/1.35 var(--body-font,Arial,sans-serif);white-space:normal;overflow:visible;transition:background-color .15s ease}
-.subpages-sidebar .page-sidebar-link>svg,.phone-subpage-navigation svg{display:block;flex:0 0 18px;width:18px;height:18px;stroke:var(--theme-primary-text,var(--primary))}.subpages-sidebar .icon-detail,.phone-subpage-navigation .icon-detail{stroke:var(--theme-secondary-text,var(--secondary))}
+.subpages-sidebar .page-sidebar-link>svg{display:block;flex:0 0 18px;width:18px;height:18px;stroke:var(--theme-primary-text,var(--primary))}.subpages-sidebar .icon-detail{stroke:var(--theme-secondary-text,var(--secondary))}
 .subpages-sidebar .page-sidebar-label{display:block!important;min-width:0;max-width:none!important;opacity:1!important;white-space:normal;overflow-wrap:anywhere;transition:none!important}
-.subpages-sidebar .page-sidebar-link:hover,.subpages-sidebar .page-sidebar-link[aria-current=page],.phone-subpage-navigation [aria-current=page]{background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--theme-surface,#fff)),color-mix(in srgb,var(--primary) 6%,var(--theme-surface,#fff)));color:var(--theme-primary-text,var(--primary))}.subpages-sidebar .page-sidebar-link[aria-current=page]{box-shadow:inset 3px 0 var(--primary);font-weight:600}.subpages-sidebar .page-sidebar-link:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}.subpages-sidebar .page-sidebar-link:disabled{opacity:.5}
+.subpages-sidebar .page-sidebar-link:hover,.subpages-sidebar .page-sidebar-link[aria-current=page]{background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--theme-surface,#fff)),color-mix(in srgb,var(--primary) 6%,var(--theme-surface,#fff)));color:var(--theme-primary-text,var(--primary))}.subpages-sidebar .page-sidebar-link[aria-current=page]{box-shadow:inset 3px 0 var(--primary);font-weight:600}.subpages-sidebar .page-sidebar-link:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}.subpages-sidebar .page-sidebar-link:disabled{opacity:.5}
 .subpages-native-content.page-sidebar-layout,.subpages-native-content.labels-library-layout{display:block!important;grid-template-columns:minmax(0,1fr)!important;padding-left:0!important}.subpages-sidebar .subpages-secondary{margin-top:10px;padding-top:10px;border-top:1px solid var(--theme-line,#dce5ed)}.subpage-selector-replaced{display:none!important}
 .subpages-sidebar #labels-categories,.subpages-sidebar .labels-sidebar-group{display:block;overflow:visible;padding:0;border:0}.subpages-sidebar #labels-sidebar h2{font-size:11px;margin:12px 8px 6px}.subpages-sidebar .page-sidebar-badge{position:static;margin-left:auto}
-.phone-subpage-navigation{display:none}
-.comms-conversation-open .subpages-sidebar,.ops-checklist-fullscreen .subpages-sidebar,.learning-course-fullscreen .subpages-sidebar{display:none}.comms-conversation-open .subpages-workspace,.ops-checklist-fullscreen .subpages-workspace,.learning-course-fullscreen .subpages-workspace{display:block}
+.comms-conversation-open :is(.subpages-sidebar,.subpages-toggle),.ops-checklist-fullscreen :is(.subpages-sidebar,.subpages-toggle),.learning-course-fullscreen :is(.subpages-sidebar,.subpages-toggle){display:none!important}.comms-conversation-open .subpages-workspace,.ops-checklist-fullscreen .subpages-workspace,.learning-course-fullscreen .subpages-workspace{display:block}
 @media(max-width:1000px){.subpages-workspace.page-sidebar-layout{--subpage-width:136px}.subpages-sidebar{padding:12px 5px}.subpages-sidebar .page-sidebar-link{font-size:11px;gap:7px;padding:9px 7px}}
-@media(max-width:720px){
- .subpages-workspace.page-sidebar-layout{--subpage-width:44px}.subpages-sidebar{padding:8px 3px}.subpages-heading,.subpages-sidebar #labels-sidebar h2{display:none}.subpages-sidebar .page-sidebar-link{justify-content:center;gap:0;min-height:40px;padding:10px 8px}.subpages-sidebar .page-sidebar-label{position:absolute!important;width:1px!important;height:1px!important;max-width:1px!important;padding:0!important;margin:-1px!important;clip:rect(0,0,0,0)!important;overflow:hidden!important;white-space:nowrap!important}.subpages-sidebar .page-sidebar-badge{position:absolute;right:1px;top:1px;font-size:8px}.subpages-workspace>.subpages-main{padding-left:10px;padding-right:10px}
- .has-phone-subpages .phone-subpage-navigation{position:absolute;margin:0;flex-wrap:nowrap;display:flex;flex-direction:column;gap:4px;left:0;top:var(--phone-subpages-top,80px);bottom:0;width:44px;box-sizing:border-box;padding:8px 3px;border-right:1px solid var(--theme-line,#dce5ed);background:var(--theme-surface,#fff);z-index:2}.phone-subpage-navigation .page-sidebar-link{display:grid;place-items:center;min-height:40px;width:38px;margin:0;padding:9px;border:0;border-radius:8px;background:transparent}.phone-subpage-navigation .page-sidebar-label{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}.has-phone-subpages .phone-roster-datebar,.has-phone-subpages #phone-roster-shifts,.has-phone-subpages #phone-roster-panels,.has-phone-subpages .phone-roster-tabs,.has-phone-subpages #rostering-status{margin-left:50px;max-width:calc(100% - 56px);box-sizing:border-box}.has-phone-subpages #phone-roster-shifts{padding-left:6px;padding-right:6px}#phone-roster.has-phone-subpages[open]{min-height:min(calc(var(--phone-subpages-top,80px) + 192px),calc(100dvh - 10px))}
+/* Phones: no side bar. A three-bar button beside the page title opens the same links as a slide-in menu.
+   `popover` is only present on phones, so these rules never reach the desktop or tablet side bar. */
+.subpages-toggle,.subpages-close{display:none}
+@media screen and (max-width:720px),screen and (max-width:1100px) and (max-height:500px) and (pointer:coarse){
+ .subpages-workspace.page-sidebar-layout{display:block}
+ .subpages-workspace>.subpages-main{padding-left:12px;padding-right:12px}
+ :root body .subpages-toggle{display:grid;place-items:center;float:left;position:sticky;top:8px;z-index:21;box-sizing:border-box;width:40px;height:40px;min-height:40px;margin:10px 10px 0 12px;padding:0;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:var(--theme-surface,#fff);color:var(--theme-primary-text,var(--primary));box-shadow:none;transition:transform .18s ease,opacity .18s ease}
+ .subpages-toggle svg{display:block;width:20px;height:20px;stroke:var(--theme-primary-text,var(--primary));stroke-width:2}
+ .subpages-toggle .icon-detail{stroke:var(--theme-secondary-text,var(--secondary))}
+ .subpages-toggle:active{background:color-mix(in srgb,var(--primary) 10%,var(--theme-surface,#fff))}
+ .subpages-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+ /* Titles share the button's line: headings only take the space that is left. */
+ .subpages-main .stock-workspace-heading:not(#_),.subpages-main :is(.labels-heading,.waste-heading):not(#_){width:auto}
+ .subpages-main .waste-heading>div{min-width:0}
+ .admin-settings-page>:first-child:not(h1,h2,header),.subpages-main p:has(#settings-company-name){display:flow-root}
+ .subpages-workspace>.subpages-main:is(.wastage-page,.transfers-page,.daily-sales-compact){display:block}
+ .subpages-workspace>.subpages-main:is(.wastage-page,.transfers-page,.daily-sales-compact)>:not([hidden])~:not([hidden]):not(dialog){margin-top:10px}
+ /* The course builder fills the screen, so the button sits inside its toolbar instead of taking a line. */
+ .subpages-workspace:has(>.learning-builder-open){position:relative}
+ :root body .subpages-workspace:has(>.learning-builder-open)>.subpages-toggle{position:absolute;top:0;left:0;float:none}
+ .learning-builder-open .learning-builder-topbar>h2{margin-left:48px}
+ .subpages-toggle-floating{box-shadow:0 6px 18px #14243b26!important}
+ .subpages-toggle-away:not(:focus-visible){transform:translateY(-64px);opacity:0;pointer-events:none}
 }
+:root body .subpages-panel[popover]{position:fixed;inset:0 auto 0 0;align-self:stretch;box-sizing:border-box;width:min(292px,84vw);height:auto;max-height:none;margin:0;padding:14px 12px calc(16px + env(safe-area-inset-bottom));border:0;border-right:1px solid var(--theme-line,#dce5ed);border-radius:0 18px 18px 0;background:var(--theme-surface,#fff);color:var(--theme-text,#182b3a);box-shadow:12px 0 40px #14243b2e;overflow:auto;overscroll-behavior:contain}
+:root body .subpages-panel[popover]:popover-open{display:block;animation:subpages-panel-in .18s ease-out}
+.subpages-panel[popover]::backdrop{background:#10273566}
+@keyframes subpages-panel-in{from{transform:translateX(-24px);opacity:0}}
+:root body .subpages-panel[popover] .subpages-heading{min-height:36px;margin:0 40px 8px 0;padding:0 10px;display:flex;align-items:center;font-size:12px}
+:root body .subpages-panel[popover] .subpages-close{display:grid;place-items:center;position:absolute;top:14px;right:12px;width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0;border-radius:10px;background:color-mix(in srgb,var(--primary) 8%,var(--theme-surface,#fff));color:var(--theme-primary-text,var(--primary));font-size:22px;line-height:1;letter-spacing:0}
+:root body .subpages-panel[popover] .page-sidebar-link{gap:12px;min-height:46px;margin:0;padding:10px;font-size:15px;line-height:1.3;border-radius:11px}
+:root body .subpages-panel[popover] .page-sidebar-link>svg{flex:0 0 20px;width:20px;height:20px}
+:root body .subpages-panel[popover] #labels-categories .page-sidebar-link{gap:12px}
+:root body .subpages-panel[popover] #labels-categories .page-sidebar-link>svg{width:20px;height:20px}
+:root body .subpages-panel[popover] #labels-sidebar h2{margin:14px 10px 4px;font-size:12px}
+.phone-subpages:not([popover]){display:none}
+#phone-roster .phone-roster-header{justify-content:flex-start}#phone-roster .phone-roster-location{flex:1;text-align:left}#phone-roster .subpages-toggle{position:static;float:none;flex:none;margin:0!important}
+@media(prefers-reduced-motion:reduce){.subpages-toggle{transition:none}:root body .subpages-panel[popover]:popover-open{animation:none}}
+@media(forced-colors:active){:root body .subpages-toggle,:root body .subpages-panel[popover]{border:1px solid CanvasText}}
 @media(prefers-reduced-motion:reduce){.subpages-sidebar .page-sidebar-link{transition:none}}
-@media print{.subpages-sidebar,.phone-subpage-navigation{display:none!important}.subpages-workspace.page-sidebar-layout{display:block;min-height:0}}
+@media print{.subpages-sidebar,.phone-subpages,.subpages-toggle{display:none!important}.subpages-workspace.page-sidebar-layout{display:block;min-height:0}}
 
 /* Outer breathing room is taken from the existing sidebar track, not the page. */
 @media screen and (min-width:721px){.subpages-sidebar{width:calc(var(--subpage-width) - 12px);margin:12px 0 12px 12px;top:12px;max-height:calc(100dvh - 24px);border:1px solid var(--theme-line,#dce5ed);border-radius:12px}}
-@media screen and (max-width:720px){.subpages-sidebar{width:calc(var(--subpage-width) - 6px);margin:8px 0 8px 6px;top:8px;max-height:calc(100dvh - 16px);border:1px solid var(--theme-line,#dce5ed);border-radius:9px;padding:8px 0}.subpages-sidebar .page-sidebar-link{padding-left:8px;padding-right:8px}}
 /* Narrow side bars (desktop/tablet): tighter padding, smaller gaps and icons so labels fit in 150 px (136 px on tablets); long labels wrap. */
 @media screen and (min-width:721px){
  :root body .subpages-sidebar{padding:10px 5px}
@@ -32,8 +65,7 @@
  :root body .subpages-sidebar #labels-sidebar h2{margin:10px 6px 4px}
 }
 
-/* Links and buttons in the side bar share one letter spacing; the phone rail keeps its full width for the highlight. */
+/* Links and buttons in the side bar share one letter spacing. */
 .subpages-sidebar .page-sidebar-link{letter-spacing:normal}
-@media screen and (max-width:720px){.subpages-workspace>.subpages-sidebar{padding:8px 0}}
 /* The selected link is bold: it stays on one line where the ordinary one does, so the links below never jump. */
 @media(min-width:721px){:root body .subpages-sidebar .page-sidebar-link[aria-current]{padding-right:3px}.subpages-sidebar .page-sidebar-link[aria-current] .page-sidebar-label{letter-spacing:-.025em}}

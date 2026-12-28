@@ -78,7 +78,7 @@
 #learning-main .instore-builder-top{justify-content:flex-start;border:0}
 #learning-main .instore-builder-top h2{flex:1;text-align:left;margin:0;padding:0;border:0;font-size:18px}
 #learning-main .instore-builder-top h2::after{display:none}
-@media(max-width:600px){#learning-main .instore-builder .instore-fields{grid-template-columns:minmax(0,1fr)}#learning-main .instore-builder-top h2{font-size:16px}}
+@media(max-width:600px){#learning-main .instore-builder .instore-fields{grid-template-columns:minmax(0,1fr)}#learning-main .instore-builder-top h2{flex:1 0 100%;font-size:16px}}
 #learning-main label.instore-auto-assign,#learning-main .instore-dialog label.instore-auto-assign{flex-direction:row;align-items:flex-start;gap:8px;line-height:1.45;font-weight:500;font-size:12px}
 #learning-main label.instore-auto-assign[hidden]{display:none}
 #learning-main label.instore-auto-assign>input{flex:none;width:16px;height:16px;margin:1px 0 0}
@@ -205,7 +205,7 @@
 #learning-main .instore-dialog.instore-session-full>.instore-dialog-body{flex:1 1 auto;min-height:0;overflow:auto}
 #learning-main .instore-dialog.instore-session-full>.instore-dialog-actions{flex:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #learning-main .instore-dialog.instore-session-full::backdrop{background:var(--theme-surface,#fff)}
-.instore-session-fullscreen .subpages-sidebar,.instore-session-fullscreen .phone-subpage-navigation{display:none}
+.instore-session-fullscreen :is(.subpages-sidebar,.subpages-toggle){display:none!important}
 #learning-main .instore-dialog .location-select-trigger{min-height:42px;margin:0}
 #learning-main .instore-card>p{margin:0}
 .instore-dialog .instore-dialog-heading>button{font-size:22px;line-height:1;letter-spacing:0}

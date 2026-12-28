@@ -38,7 +38,7 @@ The main bar contains **Home**, **Ordering**, **Sales**, **Rostering**, **Comms*
 - **Reporting**: Opens directly from the main bar, without a second navigation bar. Access remains limited to Franchisee and Head Office.
 - **Admin**: Users, Locations and Companies. Franchisees see Users; Head Office sees all three. Ordering managers do not see Admin. App settings are accessed only through **Settings → App appearance** in the blue dropdown (or **More** on phones), with their own settings options separate from Admin.
 
-In-page sidebars, including Comms and the Sales overview/expense menu, use the same format: a collapsed icon rail, smooth expansion on hover or keyboard focus, and automatic collapse when leaving. They expand over the content without moving the page and never stay pinned open. On touchscreens, tap icons directly to change views. Icons use primary outlines and secondary details, with the same tinted primary colour for hover and selection. Future in-page sidebars use the shared styles in `public/style.css`.
+In-page side bars stay visible on the left on computers and tablets. On phones they become a three-bar (☰) button beside the page title that opens the same links as a slide-in menu. Icons use primary outlines and secondary details, with the same tinted primary colour for hover and selection. Future in-page side bars use the shared styles in `public/style.css`. See docs/subpage-navigation.md.
 
 Desktop related pages appear in the row underneath the main bar. Phones open the related-page menu above the bottom bar. Selecting a main category opens its first page, with the related menu available. Existing company appearance edits, saved page layouts, permission checks, company/location switching and browser cart storage are retained.
 

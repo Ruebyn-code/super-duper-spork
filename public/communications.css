@@ -279,7 +279,7 @@ html:has(body.comms-conversation-open){overflow:hidden;scroll-behavior:auto}.com
 /* Phones: one combined Comms list instead of the icon rail. */
 .comms-back-inbox{display:none}
 @media (max-width:720px){
- body:has(.communications-page) .subpages-sidebar,body:has(.communications-page) .communication-sidebar{display:none!important}
+ body:has(.communications-page) :is(.subpages-sidebar,.subpages-toggle),body:has(.communications-page) .communication-sidebar{display:none!important}
  body:has(.communications-page) .subpages-workspace{grid-template-columns:minmax(0,1fr)!important}
  .comms-back-inbox{display:inline-flex;align-items:center;margin:0 0 6px;font-size:14px;font-weight:700;color:var(--theme-primary-text,var(--primary));text-decoration:none}
  .communication-view-heading{display:flex;flex-direction:column;align-items:flex-start}

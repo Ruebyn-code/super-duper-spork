@@ -956,3 +956,23 @@ html.ops-settings-open,html.ops-settings-open body{overflow:hidden}
 @media(max-width:720px){.ops-heading .ai-create-button{min-height:0}}
 @media(max-width:720px){.ops-active-search input[type=search]{text-overflow:ellipsis}.ops-active-search input[type=search]::placeholder{font-size:11px;font-weight:500;letter-spacing:0;text-overflow:ellipsis}}
 .ops-page .ops-filters>label{margin-top:0}
+
+/* Phones and tablets: checklist steps are a little bigger, so titles read easily and ticks, buttons and
+   boxes are comfortable to tap. Sizes only; desktop keeps the compact steps. The builder's phone preview matches. */
+@media screen and (max-width:1100px),screen and (hover:none) and (pointer:coarse){
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer:not(.section):not(.timed-section):not(.instruction){padding:10px 13px;margin-bottom:7px;row-gap:7px;border-radius:12px}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer-heading h3{font-size:1.03rem;line-height:1.35}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer:is(.section,.timed-section){padding:10px 13px;margin-bottom:8px}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer.section h3{font-size:1rem}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer .ops-help{font-size:.86rem;line-height:1.45}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer.ops-answer .ops-option{min-height:42px;padding:8px 14px;gap:10px;font-size:.95rem;border-radius:10px}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer .ops-option input:is([type=checkbox],[type=radio]){width:22px;height:22px}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-options.ops-yes-no-na .ops-option,:is(#ops-run-dialog,.ops-preview-body) .ops-answer .ops-button-set:not(.ops-button-set-satisfaction) .ops-button-choice{min-height:52px;font-size:1rem}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer input:not([type=checkbox]):not([type=radio]):not([type=file]),:is(#ops-run-dialog,.ops-preview-body) .ops-answer .location-select-trigger{height:46px;min-height:46px;padding:8px 12px;font-size:16px}
+ :is(#ops-run-dialog,.ops-preview-body) .ops-answer textarea{min-height:76px;padding:10px 12px;font-size:16px}
+ /* A timed step's status goes under its box rather than beside it. */
+ #ops-run-dialog .ops-answer:not(.section):not(.timed-section):not(.instruction):has(>:is(input:not([type=checkbox]),.ops-number-entry))>.ops-step-activity{order:4;flex:1 1 100%}
+}
+@media screen and (max-width:540px){:is(#ops-run-dialog,.ops-preview-body) .ops-button-set-satisfaction .ops-button-choice{padding:8px 1px}:is(#ops-run-dialog,.ops-preview-body) .ops-button-set-satisfaction .ops-button-label{font-size:.575rem;letter-spacing:-.01em}}
+/* Phones: the three-bar menu button takes this corner of the Checklists heading. */
+@media screen and (max-width:720px),screen and (max-width:1100px) and (max-height:500px) and (pointer:coarse){.ops-active-icon{display:none}}

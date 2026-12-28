@@ -19,9 +19,9 @@
  const articles=[];
  const add=(category,id,title,description,steps,options={})=>articles.push({category,id,title,description,steps,notes:[],related:[],keywords:[],...options});
  let c='getting-started';
- add(c,'navigation','Find your way around OpStack','Use the main navigation, permanent left subpage bar and blue account dropdown.',[
+ add(c,'navigation','Find your way around OpStack','Use the main navigation, the subpage list and the blue account dropdown.',[
   'Use the main navigation at the top to open a feature. On phones, Home, Rostering, Comms, Checklists and More remain in the bottom bar.',
-  'Use the permanent bar on the left to switch between that feature’s subpages. Larger screens show labels; phones keep a compact icon bar. The selected subpage stays highlighted.',
+  'Use the permanent bar on the left to switch between that feature’s subpages. On phones, press the three-bar menu button beside the page title to open the same list. The selected subpage stays highlighted.',
   'Open the blue account dropdown for User profile, Dark mode, Help & support and your available Settings.',
   'Use browser Back and Forward to return to earlier screens. Save or resolve outstanding changes before leaving an editor.'
  ],{popular:true,notes:['On a computer or tablet, rest the mouse on a main bar item (or press the Down arrow key on it) to see a small menu of its pages, such as Hourly sales or Timesheets, and jump straight there. Click the item itself to open its main page.'],related:['switch-location','platform-search','permissions'],keywords:['menu','blue dropdown','phone','navigation','help support','dropdown','sub menu']});
@@ -501,7 +501,7 @@
   'With publishing authority, choose Manage categories to add, rename or remove one.',
   'Select the appropriate category while editing an article.',
   'Use the sidebar arrow to collapse it and choose Cards, List or Grid for the results.'
- ],{route:'/knowledge-library',permissions:['knowledge.view'],notes:['A category can also be limited to selected permission levels through Who can read; its articles then follow both the category and their own limits.','A category that still has articles cannot be removed; move its articles to another category first. The sidebar and view choices are remembered for your user and company in this browser.'],related:['read-library','publish-library']});
+ ],{route:'/knowledge-library',permissions:['knowledge.view'],notes:['A category can also be limited to selected permission levels through Who can read; its articles then follow both the category and their own limits.','On a phone, press the three-bar menu button beside Knowledge centre to open the categories.','A category that still has articles cannot be removed; move its articles to another category first. The sidebar and view choices are remembered for your user and company in this browser.'],related:['read-library','publish-library']});
 
  c='comms';
  add(c,'team-chat','Send direct messages and create group chats','Talk to the people you share access with.',[
