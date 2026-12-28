@@ -18,6 +18,8 @@
  const tabs=document.createElement('nav');tabs.id='top-navigation-tabs';tabs.className='top-navigation-tabs';tabs.setAttribute('aria-label','Main navigation');
  const navs=[...scroll.querySelectorAll(':scope > .main-sidebar-nav')];navs[0]?.before(tabs);tabs.append(...navs);
  if(admin)tabs.append(admin);
+ // The page you are on is always visible in the bar, even when a narrow screen scrolls the other icons out of view.
+ function revealCurrentTab(){requestAnimationFrame(()=>{const link=tabs.querySelector('a[aria-current=page]');if(!link||!link.getClientRects().length||tabs.scrollWidth<=tabs.clientWidth)return;const a=link.getBoundingClientRect(),b=tabs.getBoundingClientRect();if(a.left<b.left||a.right>b.right)tabs.scrollLeft+=a.left-b.left-(b.width-a.width)/2;});}
  const logout=document.getElementById('logout');if(footer)scroll.append(footer);if(secondary)sidebar.append(secondary);
  const controls=window.createAppControls({footer,toggle,wording,beforeOpen:()=>{window.locationPickers?.closeAll();closeMore();}});
 
@@ -117,7 +119,7 @@
   if(session){appAccess.apply(session);isUserManager=appAccess.any(appAccess.admin);if(admin)admin.hidden=!isUserManager;controls.setSession(session);}
   sidebar.querySelectorAll('.main-sidebar-nav a,.mobile-tabbar a').forEach(link=>{if(currentLink(link))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});
   updateGroupDestinations();if(mobile.matches)closeMore();
-  updateNavigationLabels();renderMobileSheets();
+  updateNavigationLabels();renderMobileSheets();revealCurrentTab();
  }};
  (async()=>{
   try{

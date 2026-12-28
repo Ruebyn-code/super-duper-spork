@@ -189,3 +189,5 @@ html:root body .home-page .home-section-quick-links .home-action.home-quick-add-
  html body .home-page .home-dashboard-layout>#home-personal{margin-inline:-12px;width:calc(100% + 24px);border-inline:0}
 }
 @media (forced-colors:active){html body .home-page .home-dashboard-layout>:is(#home-personal,#home-side-right){border:1px solid CanvasText}}
+/* Phones and tablets: a last card on its own takes the whole row instead of leaving half of it empty. */
+@media screen and (max-width:1100px){#home-personal:has(#home-personal-approvals[hidden]) #home-personal-content>.home-personal-group:last-child:nth-child(odd),#home-personal:has(#home-personal-approvals:not([hidden])) #home-personal-content>.home-personal-group:last-child:nth-child(even){grid-column:1/-1}}

@@ -187,3 +187,6 @@
  .ordering-page #ordering-budget.ordering-budget-overview.ordering-budget-stuck .ordering-budget-progress span{display:none}
 }
 @media print{.ordering-page #ordering-budget{position:static}}
+
+/* A small gap between Qty and its box. */
+.catalogue-layout :is(#menu,.history-stock-menu) .add-controls label{display:flex;align-items:center;gap:6px}

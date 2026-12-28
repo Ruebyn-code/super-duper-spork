@@ -206,3 +206,6 @@
 #learning-main .instore-dialog.instore-session-full>.instore-dialog-actions{flex:none;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 #learning-main .instore-dialog.instore-session-full::backdrop{background:var(--theme-surface,#fff)}
 .instore-session-fullscreen .subpages-sidebar,.instore-session-fullscreen .phone-subpage-navigation{display:none}
+#learning-main .instore-dialog .location-select-trigger{min-height:42px;margin:0}
+#learning-main .instore-card>p{margin:0}
+.instore-dialog .instore-dialog-heading>button{font-size:22px;line-height:1;letter-spacing:0}

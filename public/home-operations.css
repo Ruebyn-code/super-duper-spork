@@ -28,3 +28,7 @@ body[data-home-dashboard=staff] :is(#home-operations,#home-totals,#ordering-budg
 
 .home-operations-values:has(>.home-operations-rostered:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}.home-operations-rostered[hidden]{display:none!important}
 @media(max-width:720px){.home-operations-cards:has(.home-operations-rostered:not([hidden])){grid-template-columns:minmax(0,1fr)}.home-operations-cards:has(.home-operations-rostered:not([hidden])) .home-operations-values{grid-template-columns:repeat(2,minmax(0,1fr))}.home-operations-group .home-operations-values:has(>.home-operations-rostered:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Dollar figures never break across two lines: they ease smaller in narrow columns. */
+.home-operations-group{container-type:inline-size}
+.home-operations-metric strong{white-space:nowrap}
+@container (max-width:340px){.home-operations-values:has(>.home-operations-rostered:not([hidden])) .home-operations-metric strong{font-size:clamp(14px,5.8cqi,24px)}}

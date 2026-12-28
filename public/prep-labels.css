@@ -50,9 +50,10 @@ button.labels-primary:hover:not(:disabled){background:var(--brand-sheen,none) co
 #labels-categories button{display:inline-flex;align-items:center;gap:6px}
 .labels-category-badge{display:inline-flex;align-items:center;gap:4px}
 .labels-category-badge .labels-badge-icon{width:12px;height:12px;flex:none}
-.labels-category-icon-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-2px 0 4px}.labels-category-icon-field[hidden]{display:none}.labels-category-icon-field .small{color:var(--theme-muted,#5b6b7a);font-size:.74rem}
+.labels-category-icon-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-2px 0 12px}.labels-category-icon-field[hidden]{display:none}.labels-category-icon-field .small{color:var(--theme-muted,#5b6b7a);font-size:.74rem}
 .labels-category-icon-button{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:38px;padding:6px 12px;border:1px solid var(--theme-border,#d8e3ed);border-radius:10px;background:var(--theme-surface,#fff);color:var(--theme-text,#203442);font:inherit;text-transform:none;letter-spacing:0}
 .labels-category-icon-button .category-icon{width:20px;height:20px;color:var(--primary)}
 .labels-category-icon-button:not(:disabled):hover{border-color:var(--primary)}
 .labels-category-icon-button:disabled{opacity:.6}
 #labels-item-dialog .labels-photo-field>.labels-field-name{position:static;display:block;max-width:none;padding:0 0 4px;background:none}
+.labels-library-search{margin:0}

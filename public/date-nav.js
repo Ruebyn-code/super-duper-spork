@@ -74,7 +74,8 @@
  function fitBar(group,classes){
   if(!classes?.length||typeof ResizeObserver!=='function')return;let busy=false;
   const fit=()=>{if(busy)return;busy=true;group.classList.remove(...classes);for(const cls of classes){if(group.scrollWidth<=group.clientWidth+1)break;group.classList.add(cls);}busy=false;};
-  new ResizeObserver(()=>requestAnimationFrame(fit)).observe(group);document.fonts?.ready?.then(fit);fit();
+  // Its own controls are watched too: choosing Day adds a day picker without changing the bar's width.
+  const sizes=new ResizeObserver(()=>requestAnimationFrame(fit));sizes.observe(group);for(const child of group.children)sizes.observe(child);document.fonts?.ready?.then(fit);fit();
  }
  function adopt({group,calendar,previous,next,current,previousText,nextText,fit}){
   if(!group||group.dataset.dateNavAdopted)return;group.dataset.dateNavAdopted='1';group.classList.add('date-nav','date-nav-adopted');

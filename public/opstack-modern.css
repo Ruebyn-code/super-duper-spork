@@ -205,3 +205,8 @@ body.opstack-console .console-errors-settings p{margin:4px 0 0}
 body.opstack-console .console-error p{margin:0;overflow-wrap:anywhere}
 body.opstack-console .console-error summary{cursor:pointer;font-size:13px;color:var(--cx-muted)}
 body.opstack-console .console-error pre{margin:8px 0 0;padding:10px;max-height:220px;overflow:auto;border-radius:8px;background:var(--cx-raised);color:var(--cx-text);font-size:12px;line-height:1.5}
+/* A network's four buttons share one row, a last single total fills its row on phones, and labels keep their distance from the field above. */
+body.opstack-console #console-networks .console-card .console-actions{gap:6px}
+body.opstack-console #console-networks .console-card .console-actions button{padding-inline:10px;font-size:13px;letter-spacing:0}
+body.opstack-console .console-form-grid>div>label+label{margin-top:14px}
+@media(max-width:760px){body.opstack-console .console-stats>:last-child:nth-child(odd){grid-column:1/-1}}

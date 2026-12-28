@@ -72,3 +72,7 @@
 @media(pointer:coarse){.ai-photo-remove{width:32px;height:32px}}
 .ai-draft-dialog .ai-photo .ai-photo-remove{position:absolute;top:4px;right:4px;width:24px;min-width:0;height:24px;min-height:0;padding:0;margin:0;display:grid;place-items:center;border:0;border-radius:999px;background:rgba(15,23,42,.72);box-shadow:none;color:#fff;font-size:14px;line-height:1}
 @media(pointer:coarse){.ai-draft-dialog .ai-photo .ai-photo-remove{width:30px;height:30px}}
+/* Show sits level with the key it reveals, and the two save actions keep a gap. */
+.ai-settings .password-control .password-toggle{margin-top:0;min-height:43px}
+.ai-settings #ai-reload{margin-left:8px}
+.ai-draft-dialog .ai-dialog-close{font-size:24px;line-height:1;letter-spacing:0}

@@ -235,3 +235,8 @@ dialog.prep-dialog footer.prep-dialog-foot{box-sizing:border-box;width:100%;max-
 .prep-meat-budget{display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px;padding:10px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--theme-line,#dce5ed));border-radius:10px;background:color-mix(in srgb,var(--primary) 5%,var(--theme-surface,#fff))}
 .prep-meat-budget>.prep-meat-note{grid-column:1/-1}
 .prep-meat-budget-save{padding:7px 10px;font-size:12px}
+
+/* The section heading lines up with the cards below it. */
+.prep-list .prep-head{padding:0;border:0}
+@media(max-width:700px){.prep-controls .prep-manage{margin-left:0}}
+@media(min-width:701px) and (max-width:1000px){.prep-list .prep-toolbar .prep-search{flex:0 1 150px}}

@@ -129,7 +129,7 @@ html.stock-settings-open,html.stock-settings-open body{overflow:hidden}
 .settings-hub.compact-page{padding-bottom:32px}
 .settings-hub .settings-options-grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .settings-hub .settings-option{padding:14px;border-radius:12px}
-.settings-hub .settings-option>a{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:4px;align-content:start}
+.settings-hub .settings-option>:is(a,button){display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:4px;align-content:start}
 .settings-hub .settings-option-icon{grid-column:1;grid-row:1/3;width:36px;height:36px;border-radius:9px}
 .settings-hub .settings-option-icon svg{width:22px;height:22px}
 .settings-hub .settings-option h2{grid-column:2;margin:0;font-size:16px}
@@ -149,14 +149,13 @@ html.stock-settings-open,html.stock-settings-open body{overflow:hidden}
 .settings-hub .account-email-form.management{padding:14px;margin:0;border-radius:12px}
 .settings-hub .account-email-form>label{margin:0 0 10px}
 .settings-hub .account-email-form>.submit{margin-top:8px;min-height:36px;padding:8px 12px}
-.permission-dialog form{padding:16px}
-.permission-dialog .permission-dialog-header{margin-bottom:12px;gap:10px}
+.permission-dialog form{padding:0}
+.permission-dialog .permission-dialog-header{gap:10px}
 .permission-dialog .permission-dialog-header h2{font-size:20px}
 .permission-dialog .permission-fields{gap:10px}
 .permission-dialog .permission-fields label{margin:0}
 .permission-dialog .permission-checkbox-groups{gap:10px}
 .permission-dialog .permission-scope-hint{padding:9px 10px;font-size:12px}
-.permission-dialog .permission-actions{margin-top:10px;padding-top:10px}
 
 /* Appearance and award settings: compact spacing, with full help and field values. */
 .appearance-page .company-customisation-notice{margin-bottom:10px;padding:8px 12px}
@@ -218,7 +217,7 @@ body:not(.comms-conversation-open) .app-page .communications-page{padding-top:16
  .transfers-page :is(.transfer-composer,.transfer-history).management{padding:12px}
  .settings-hub .settings-options-grid{grid-template-columns:minmax(0,1fr);gap:8px}
  .settings-hub .settings-option{padding:12px}
- .settings-hub .settings-option>a{column-gap:10px}
+ .settings-hub .settings-option>:is(a,button){column-gap:10px}
  .settings-hub .permission-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .settings-hub .permission-toolbar{align-items:flex-start;flex-direction:column}
  .companies-directory .users-directory-heading{align-items:flex-start;flex-wrap:wrap}
@@ -310,3 +309,6 @@ body:not(.comms-conversation-open) .app-page .communications-page{padding-top:16
 @media(max-width:560px){.supplier-closure-dates{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.supplier-closure-dates label:nth-child(3){grid-column:1/-1}.supplier-closure-dates input{font-size:16px}}
 .supplier-closure-all,.supplier-closure-store{flex-direction:row;white-space:nowrap}.supplier-closure-all input,.supplier-closure-store input{width:auto;min-width:0;margin:0;flex:none}
 @media(max-width:430px){.supplier-closure-dates{grid-template-columns:1fr}.supplier-closure-dates button{justify-self:start}}
+/* The manual target level field takes its own line under its label. */
+#stock-manual-par-label{display:block}
+#stock-manual-par-label>input{display:block;width:100%;box-sizing:border-box}

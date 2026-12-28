@@ -24,7 +24,7 @@ For a bar a page builds itself, call `dateNav.adopt({group, calendar, previous, 
 Rostering, Checklists and Prep list do this. Their buttons and handlers stay the same.
 An optional `fit` list of classes keeps a bar on one line: when it is measured too narrow, each class is added in turn
 (`date-nav-short` turns Previous/Next into their arrows). Rostering uses this so the week, view switch and
-Copy/Publish stay on one line without scrolling, keeping full words whenever they fit.
+Copy/Publish stay on one line without scrolling, keeping full words whenever they fit. It measures again when the window or the bar's own controls change size, such as when Day adds its day picker.
 
 ## Rules
 

@@ -144,3 +144,9 @@ dialog.promo-dialog footer.promo-dialog-foot{box-sizing:border-box;width:100%;ma
 @media (max-width:640px){.promo-head{flex-direction:column}.promo-head-actions{justify-content:flex-start}}
 @media (max-width:700px){.promo-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.promo-filters:has(>[data-promo-filter=leaderboard][hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}.promo-filters>button{min-width:0}}
 .promo-icon-field{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600}
+
+/* Heading lines up with the cards, its buttons stay on one row, and day tags stay inside their day. */
+.promotions-page .promo-head,.promo-head{padding:0 0 12px}
+@media(min-width:701px){.promo-head-actions{flex:none;flex-wrap:nowrap}}
+.sales-day .promotion-marker{box-sizing:border-box;max-width:100%;margin-left:0}
+@media(max-width:720px){.sales-day .promotion-marker{max-width:154px}}

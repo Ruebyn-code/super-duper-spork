@@ -474,6 +474,7 @@ html:has(.phone-roster[open]){overflow:hidden;overscroll-behavior:none}
  .phone-roster-handle{display:grid;place-items:center;width:90px;height:32px;min-height:32px;padding:10px;margin:0;border:0;background:transparent;touch-action:none}
  .phone-roster-handle>span{width:38px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--primary) 35%,#8294a0)}
  .phone-roster-handle:hover{background:#ffffff30}
+ .phone-roster-handle:focus-visible{outline-offset:-3px}
  .phone-roster .phone-roster-close{position:absolute;right:10px;top:5px;width:28px;height:28px;min-height:28px;border:0;background:transparent;font-size:24px}
  .phone-roster-header{flex-shrink:0;padding-top:2px}
  .phone-roster-datebar{flex-shrink:0}
@@ -509,7 +510,9 @@ html:has(.phone-roster[open]){overflow:hidden;overscroll-behavior:none}
  .phone-roster-panels .roster-panel-controls>h2{display:none}
  .phone-roster-panels #timesheet-metrics{flex:1 0 100%;flex-wrap:wrap;margin:0}
  .phone-roster-panels [data-roster-panel]{padding:0;margin:0}
- .phone-roster-panels .availability-tools{flex-wrap:wrap}
+ .phone-roster-panels :is(.availability-tools,.leave-filters){flex-wrap:wrap}
+ .phone-roster-panels .leave-filters>label{flex:1 1 100%;min-width:0}
+ .phone-roster-panels .leave-filters>label>.location-picker{flex:1;min-width:0;width:auto}
  .phone-roster-panels .availability-tools .location-picker{flex:1;min-width:145px}
  .phone-roster-panels .availability-days{grid-template-columns:1fr}
  .phone-roster-panels .roster-team-availability{display:none}
@@ -650,3 +653,15 @@ button.roster-day-shift:hover{background:color-mix(in srgb,var(--shift-colour,va
 /* Bulk approval of timesheets that are clear of award warnings. */
 .timesheet-filter .timesheet-approve-clear{margin-left:auto}.timesheet-filter .timesheet-approve-clear[hidden]{display:none}
 .timesheet-approve-list{max-height:240px;overflow:auto;margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
+/* The paid-hours group inside a leave decision uses the same quiet outline as other groups. */
+.roster-dialog fieldset.roster-dialog-grid{min-width:0;margin:0;padding:10px 12px;border:1px solid var(--theme-line,#dce5ed);border-radius:10px}
+/* The amount box sits level with the choices beside it. */
+.rostering-page .roster-settings-fields .roster-money-field{margin-top:0}
+/* Refresh sits level with the week buttons with a clear gap; slightly tighter steps keep the bar on one line. */
+body:not(.roster-builder) .rostering-weekbar.date-nav-adopted .date-nav-steps .date-nav-step{padding-inline:7px}
+body:not(.roster-builder) .rostering-weekbar.date-nav-adopted #roster-refresh{width:30px;height:30px;min-width:30px;min-height:30px;margin:0 4px;padding:6px!important}
+.timesheet-card .timesheet-totals{column-gap:22px}
+/* The heading and Close stay in view while a long popup (such as Pay details) scrolls. */
+.roster-dialog:not(.roster-shift-dialog)>.roster-dialog-heading{position:sticky;top:-17px;z-index:4;margin:-17px -17px 12px;padding:14px 17px 10px;background:var(--theme-surface,#fff)}
+/* Tablets: the page name sits above a full-width bar, so the week and page controls stay in tidy rows. */
+@media(min-width:721px) and (max-width:1000px){body:not(.roster-builder) .rostering-heading{flex-wrap:wrap;gap:8px 14px}body:not(.roster-builder) .rostering-heading>.rostering-heading-copy{flex:1 1 100%;max-width:none}body:not(.roster-builder) .rostering-heading>.rostering-weekbar{flex:1 1 100%}}

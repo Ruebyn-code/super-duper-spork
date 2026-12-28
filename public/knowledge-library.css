@@ -289,3 +289,15 @@ html:has(.library-dialog[open]){scroll-behavior:auto;overflow:hidden}
  .library-reading{border-radius:14px}
 }
 @media(max-width:720px){.knowledge-library-page:has(#library-browse[hidden]) .library-heading{display:none!important}}
+/* Category rows in Manage categories: the icon sits beside its name and the audience line starts underneath it. */
+.library-category-summary>.library-category-row-icon{margin-right:0}
+.library-category-summary>div:first-of-type{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+/* Audience and search share one height and line. */
+.library-filter-tools{align-items:center}
+@media(min-width:721px){.library-filter-tools .location-select-trigger{min-height:36px;padding-top:6px;padding-bottom:6px;margin-top:0}}
+/* Longer names wrap instead of losing their last letters in the narrow side bar. */
+.library-workspace:not([data-sidebar-collapsed=true]) #library-category-sidebar .page-sidebar-label{white-space:normal;line-height:1.3}
+@media(max-width:1100px){#library-category-sidebar .page-sidebar-link,#library-category-sidebar button.library-category-manage{font-size:13px!important;padding-right:4px}}
+/* Manage categories: Add category comes last, under everything it saves. */
+.library-category-create>button[type=submit]{order:5;grid-column:1/-1}
+@media(min-width:721px){.library-category-create:has(>.library-category-icon-choice){grid-template-columns:160px minmax(0,1fr) 160px}.library-category-create>button[type=submit]{justify-self:start;min-width:150px}}

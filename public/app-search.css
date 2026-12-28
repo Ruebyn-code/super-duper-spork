@@ -60,3 +60,4 @@
 @keyframes app-search-unroll{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
 @media(prefers-reduced-motion:reduce){#app-sidebar.top-navigation>.sidebar-scroll>.sidebar-footer.app-search-account{transition:none}.app-search-panel.app-search-attached:not([hidden]){animation:none}}
 }
+#app-search-input{text-overflow:ellipsis}

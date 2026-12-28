@@ -128,8 +128,8 @@
 @media(max-width:600px){.stock-count-page #count-items .count-split .count-pack-part{margin-bottom:4px}.stock-count-page #count-items .count-split .count-quantity-field>label{min-height:32px;height:32px}}
 .stock-count-page #count-items .count-quantity-field>label .count-unit-label{flex:0 0 auto;max-width:62%}
 .stock-count-page #count-items .count-quantity-field>label input[type=number]{flex:1 1 0}
-@media(min-width:901px){.stock-count-page #count-items :is(.count-entry-heading,.count-order-item){grid-template-columns:minmax(0,320px) 208px minmax(0,1fr) 200px}.stock-count-page #count-items .count-order-item:not(.count-split) .count-quantity-field>label{width:112px}.stock-count-page #count-items .count-split .count-quantity-field{grid-template-columns:repeat(2,minmax(0,100px))}}
-@media(min-width:601px) and (max-width:900px){.stock-count-page #count-items :is(.count-entry-heading,.count-order-item){grid-template-columns:minmax(0,1fr) 184px 180px}.stock-count-page #count-items .count-split .count-quantity-field{grid-template-columns:repeat(2,minmax(0,88px))}}
+@media(min-width:901px){.stock-count-page #count-items :is(.count-entry-heading,.count-order-item){grid-template-columns:minmax(0,320px) 252px minmax(0,1fr) 200px}.stock-count-page #count-items .count-order-item:not(.count-split) .count-quantity-field>label{width:112px}.stock-count-page #count-items .count-split .count-quantity-field{grid-template-columns:repeat(2,minmax(0,122px))}}
+@media(min-width:601px) and (max-width:900px){.stock-count-page #count-items :is(.count-entry-heading,.count-order-item){grid-template-columns:minmax(0,1fr) 222px 180px}.stock-count-page #count-items .count-split .count-quantity-field{grid-template-columns:repeat(2,minmax(0,108px))}}
 /* Edit groups button (stock managers) and the Stock count groups popup (public/stock-count-groups-editor.js). */
 .stock-count-page .count-edit-groups{justify-self:start;align-self:center;margin:0;min-height:28px;padding:4px 10px;border-radius:6px;font-size:11px;line-height:1.4;white-space:nowrap;background:var(--theme-surface,#fff);color:var(--primary);border:1px dashed color-mix(in srgb,var(--primary) 45%,var(--theme-border,#d8e3ed))}
 .stock-count-page .count-edit-groups:hover{border-style:solid;background:color-mix(in srgb,var(--primary) 8%,var(--theme-surface,#fff))}
@@ -195,3 +195,17 @@
 .count-clear-dialog .count-clear-confirm{border-color:#b42318;background:#b42318;color:#fff;font-weight:700}
 .count-clear-dialog .count-clear-confirm:hover{background:#912018}
 @media(forced-colors:active){.count-clear-dialog .count-clear-confirm{border-color:ButtonText}}
+
+/* Save and Clear draft sit on one line. */
+.stock-count-page .count-actions>button:not(.submit){margin-top:0}
+#count-history-refresh{margin-top:0}
+@media(max-width:720px){.stock-count-page .count-stock-content .count-quantity-field input[type=number]::placeholder{font-size:9px;font-weight:500;letter-spacing:-.01em}}
+/* Phones: items counted two ways get wider boxes so the typed number is never squeezed by its unit name. */
+@media(max-width:600px){.stock-count-page #count-items .count-order-item.count-split{grid-template-columns:minmax(0,1fr) 92px 82px}.stock-count-page #count-items .count-split .count-quantity-field>label .count-unit-label{font-size:9px;max-width:50%}.stock-count-page #count-items .count-split .count-quantity-field>label:not(.count-pack-part) input[type=number]::placeholder{color:transparent}}
+/* Tablets: smaller unit names leave room for the number in items counted two ways. */
+@media(min-width:601px) and (max-width:900px){.stock-count-page #count-items .count-split .count-quantity-field>label .count-unit-label{font-size:9px;max-width:64px}.stock-count-page #count-items .count-split .count-quantity-field>label:not(.count-pack-part) input[type=number]::placeholder{font-size:9px;letter-spacing:-.02em}}
+/* Weekly usage: the week buttons keep one row, with the dates taking what is left. */
+@media(min-width:721px){#usage-controls>.count-metadata{grid-template-columns:auto minmax(0,1fr);align-items:center}#usage-controls>.count-metadata .date-nav-steps{flex-wrap:nowrap}}
+@media(min-width:721px) and (max-width:1000px){#usage-controls>.count-metadata{grid-template-columns:minmax(0,1fr);gap:6px}}
+/* Tablets: the area and supplier buttons get their own row instead of being squeezed down to one. */
+@media(min-width:721px) and (max-width:1000px){.stock-count-page .stocktake-toolbar:not(#_){flex-wrap:wrap;justify-content:flex-start}.stock-count-page .stocktake-toolbar>.stocktake-suppliers:not(#_){order:5;flex:1 1 100%}.stock-count-page .stocktake-toolbar>.stocktake-search-tools{margin-left:auto}}

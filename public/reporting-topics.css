@@ -142,3 +142,6 @@
 .report-activity-column:hover .report-activity-column-stack{filter:brightness(1.1)}
 @media screen and (max-width:900px){.report-activity-timeline-grid{grid-template-columns:1fr}}
 @media (forced-colors:active){.report-activity-column-stack span{forced-color-adjust:none;border-top:1px solid CanvasText}}
+/* Bars and labels stay centred in equal columns however long the date label is. */
+.report-chart-column{grid-template-columns:minmax(0,1fr)}
+.report-chart-column-label{display:flex;justify-content:center}

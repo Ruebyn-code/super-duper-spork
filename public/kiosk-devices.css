@@ -6,3 +6,10 @@
 #device-features .device-feature-choice input{margin-top:3px;flex:none}
 #device-features .device-feature-text{display:flex;flex-direction:column;gap:2px}
 #device-features .device-feature-text small{color:var(--theme-muted,#64748b);font-size:.75rem}
+.devices-page label .location-select-trigger,.devices-page .location-picker>.location-select-trigger{margin-top:0}
+/* Each company's name, time and Save line up in columns; on phones the name sits above its choices. */
+#kiosk-idle-rows{display:grid;grid-template-columns:max-content max-content max-content minmax(0,1fr);column-gap:10px}
+.kiosk-idle-row{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
+.kiosk-idle-label{display:grid;grid-template-columns:subgrid;grid-column:span 2}
+@media(max-width:600px){#kiosk-idle-rows{grid-template-columns:max-content max-content minmax(0,1fr)}.kiosk-idle-label{display:contents}.kiosk-idle-label>span{grid-column:1/-1;white-space:normal}}
+.device-dialog #device-close{width:34px;height:34px;min-height:34px;padding:0;font-size:22px;line-height:1;letter-spacing:0}

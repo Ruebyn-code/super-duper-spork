@@ -108,3 +108,15 @@
 .transfers-page .transfer-filter-bar>label{min-width:0!important}
 .transfers-page .transfer-filter-bar input[type=date]{width:100%;box-sizing:border-box;padding-top:0;padding-bottom:0}
 @media(max-width:720px){.transfers-page .transfer-filter-bar{grid-template-columns:1fr 1fr}.transfers-page .transfer-filter-bar>label:has(#transfer-store){grid-column:1/-1}}
+
+/* Room between the filters and the first transfer. */
+.transfers-page .transfer-filter-bar{margin-bottom:10px}
+/* Each sent and received line keeps its quantity beside it, however long the name is. */
+.transfer-item-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;line-height:1.45}
+.transfer-item-row strong{white-space:nowrap;text-align:right}
+@media(max-width:720px){.transfer-action-dialog .transfer-dialog-actions button{padding-inline:8px;white-space:nowrap}}
+/* Phone totals line up along the bottom, whatever the label length. */
+@media(max-width:720px){.transfers-page .transfer-metrics>article.management{display:flex;flex-direction:column;justify-content:space-between}}
+.transfers-page .transfer-search-box svg{top:0;bottom:0;margin-block:auto}
+@media(min-width:721px){.transfers-page .transfer-metrics>article.management{align-content:space-between}}
+@media(min-width:721px) and (max-width:1000px){.transfers-page .transfer-filter-bar>label .app-select-trigger{padding-inline:9px;letter-spacing:0;font-size:.8rem}}

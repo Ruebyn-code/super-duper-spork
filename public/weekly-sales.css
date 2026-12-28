@@ -129,3 +129,16 @@
 .overview-chart-week{fill:var(--theme-text,#182b3a);font-size:10px;font-weight:700}
 @media(max-width:600px){.sales-week-number{margin:3px 0 0;font-size:10.5px}}
 @media(max-width:720px){.weekly-report-toolbar #weekly-period{display:block}.weekly-report-toolbar #weekly-period .weekly-period-dates{display:none}.weekly-report-toolbar #weekly-period .sales-week-number{margin:0}}
+/* Weekly report heading: a store name that does not fit beside the week controls keeps its own line instead of being cut short,
+   and the upload, save and reload buttons line up with their neighbours. */
+.weekly-report-toolbar{flex-wrap:wrap}
+.weekly-report-toolbar>.weekly-report-heading{flex:1 1 auto;max-width:100%}
+.weekly-report-toolbar .sales-week-controls{max-width:100%}
+.weekly-report-toolbar #weekly-import{flex:none;min-height:32px;margin:0;padding:6px 10px;font-size:12px;line-height:1.35;white-space:nowrap}
+.weekly-report-form .count-actions>button{margin-top:0}
+/* The intelligence popup stacks its labels; ticks stay beside their words. */
+.weekly-import-dialog .weekly-scan-check{flex-direction:row;align-items:center;gap:8px}
+.weekly-report-form .count-actions>button{min-height:42px;padding-top:9px;padding-bottom:9px}
+.quarter-overview-heading{min-width:0}
+@media(min-width:721px) and (max-width:1000px){.quarter-overview-heading h2{font-size:16px}}
+@media(min-width:721px) and (max-width:1000px){.weekly-report-toolbar{gap:6px}.weekly-report-toolbar #weekly-import{padding-inline:6px;letter-spacing:0;font-size:11px}.weekly-report-toolbar .sales-week-controls .stock-actions{gap:3px}}

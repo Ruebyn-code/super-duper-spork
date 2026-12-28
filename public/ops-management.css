@@ -948,3 +948,11 @@ html.ops-settings-open,html.ops-settings-open body{overflow:hidden}
 .ops-prep-item.is-done .ops-prep-name{text-decoration:line-through;color:var(--theme-muted,#5b6b78)}
 .ops-prep-detail{font-size:12px;font-weight:400;color:var(--theme-muted,#5b6b78);white-space:nowrap}
 @media(max-width:720px){.ops-prep-item{padding:10px}.ops-prep-item input{width:24px;height:24px}}
+/* Checklists sort box lines up with the search beside it. */
+.ops-active-sort .location-select-trigger{margin-top:0}
+/* History: the location choice sits level with the search button. */
+#ops-location-trigger{min-height:36px;margin-top:0;padding-top:7px;padding-bottom:7px}
+.ops-heading .ai-create-button{min-height:42px;margin:0}
+@media(max-width:720px){.ops-heading .ai-create-button{min-height:0}}
+@media(max-width:720px){.ops-active-search input[type=search]{text-overflow:ellipsis}.ops-active-search input[type=search]::placeholder{font-size:11px;font-weight:500;letter-spacing:0;text-overflow:ellipsis}}
+.ops-page .ops-filters>label{margin-top:0}

@@ -1,7 +1,7 @@
 /* Reporting → Prep list (display only) */
 .report-prep h3{margin:18px 0 8px;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--theme-muted,#5b6b7a)}
 .report-prep-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-.report-prep-metric{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:var(--theme-surface,#fff)}
+.report-prep-metric{display:grid;align-content:start;gap:2px;padding:12px 14px;border:1px solid var(--theme-line,#dce5ed);border-radius:12px;background:var(--theme-surface,#fff)}
 .report-prep-metric span{font-size:.74rem;color:var(--theme-muted,#5b6b7a)}
 .report-prep-metric strong{font-size:1.35rem;line-height:1.2;color:var(--theme-text,#1d2b3f)}
 .report-prep-metric small{font-size:.7rem;color:var(--theme-muted,#5b6b7a)}
